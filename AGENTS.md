@@ -51,9 +51,13 @@ O público é médicos e enfermeiros da APS/AB; fisioterapeutas podem usar confo
 - Regiões em `DATA.regioes`. Cada região tem `status`, `revisao`, `em30s`, `bandeiras`, `anamnese`, `exame`, `testes`, `diagnosticos`, `fluxo`, `imagem`, `perolas`, `armadilhas`, `refs` e, quando aplicável, `guia`.
 - Testes têm `id`, `nome`, `como`, `passos`, `positivo`, `interpretacao`, `sn`, `sp`, `ic`, `lr`, `fonte`, `limitacao`.
 - Demonstrações 3D:
-  - Ombro: `GENERIC_DEMOS` + `buildShoulderScene`; Jobe/Neer/Hawkins têm builders próprios.
-  - Joelho: `KNEE_DEMOS` + `buildKneeScene`.
-  - Para registrar uma demo, adicionar o id em `DEMOS`, na lista de inicialização em `bindPage` e no config correspondente.
+  - O corpo é um modelo só (`M3`), esculpido por código e montado na hora; não há arquivo 3D externo. Ele vale para ombro e joelho.
+  - `buildExamScene` monta a cena. `M3MODOS[<id>]` tem, para cada teste: câmera, mãos do examinador, ponto de dor e a função `pose`, que leva os controles aos ângulos das juntas.
+  - Ângulos do braço: `el` elevação, `pl` plano (0 abdução, 90 flexão), `re` rotação externa do úmero, `co` cotovelo, `pr` pronação (0 supino, 90 neutro). Rotação do ombro é `re`, nunca `pr`: confundir as duas foi o erro do Hawkins antigo.
+  - Ângulos da perna: `qf`/`qa`/`qr` quadril, `jf` flexão do joelho, `vg` valgo (+) ou varo (−), `rt` rotação da tíbia (+ externa), `ta` translação anterior, `pf` flexão plantar.
+  - O membro examinado é sempre o esquerdo do paciente (x positivo). Nos testes de joelho o paciente fica deitado na maca.
+  - As animações ficam em `FASES[<id>]`. Os controles continuam em `GENERIC_DEMOS` e `KNEE_DEMOS`.
+  - Para registrar uma demo, adicionar o id em `DEMOS`, na lista de inicialização em `bindPage`, no config correspondente, em `M3MODOS` e em `FASES`.
   - Three.js é carregado de CDN fixa (`three@0.128.0`) apenas quando a demo abre; manter fallback em SVG/placeholder se falhar.
 - A página de testes e a de evidência se atualizam sozinhas a partir de `DATA.regioes`; não duplicar cartões à mão.
 
