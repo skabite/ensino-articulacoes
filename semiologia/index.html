@@ -187,6 +187,7 @@ main[data-mode="estudo"] #guia{display:none}
 .demo-canvas{width:100%;height:420px;border-radius:14px;background:var(--surface);border:1px solid var(--line);overflow:hidden;touch-action:none;position:relative}
 .demo-canvas canvas{display:block;width:100%;height:100%}
 @media(max-width:640px){.demo-canvas{height:340px}}
+.demo-espera{position:absolute;inset:0;display:grid;place-items:center;color:var(--ink2);font-size:15px}
 .demo-fallback{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:10px}
 .demo-fallback svg{display:block;width:100%;height:auto}
 .demo-hint{font-size:12px;color:var(--ink2);margin-top:6px}
@@ -2688,113 +2689,65 @@ function ensureThree(cb,onFail){
 }
 function initJobeDemo(){
  var box=$('#jobe3d');if(!box)return;
- var state={abd:90,flex:30,ir:true,force:true,api:null};
+ var state={abd:90,flex:30,ir:true,force:true,api:null,anim:0};
  function apply(){
-  if(state.api)state.api.apply(state);
+  if(abd)abd.value=Math.round(state.abd);if(flex)flex.value=Math.round(state.flex);
+  if(ir)ir.checked=state.ir;if(force)force.checked=state.force;
   var ao=$('#jobeAbdOut'),fo=$('#jobeFlexOut');
   if(ao)ao.textContent=Math.round(state.abd)+'°';
   if(fo)fo.textContent=Math.round(state.flex)+'°';
  }
  var abd=$('#jobeAbd'),flex=$('#jobeFlex'),ir=$('#jobeIr'),force=$('#jobeForce');
- if(abd)abd.addEventListener('input',function(){state.abd=+abd.value;apply()});
- if(flex)flex.addEventListener('input',function(){state.flex=+flex.value;apply()});
- if(ir)ir.addEventListener('change',function(){state.ir=ir.checked;apply()});
- if(force)force.addEventListener('change',function(){state.force=force.checked;apply()});
+ if(abd)abd.addEventListener('input',function(){paraAnim(state);state.abd=+abd.value;apply()});
+ if(flex)flex.addEventListener('input',function(){paraAnim(state);state.flex=+flex.value;apply()});
+ if(ir)ir.addEventListener('change',function(){paraAnim(state);state.ir=ir.checked;apply()});
+ if(force)force.addEventListener('change',function(){paraAnim(state);state.force=force.checked;apply()});
  var an=$('#jobeAnimate'),rs=$('#jobeReset');
- if(an)an.addEventListener('click',function(){animateTest(state,apply)});
- if(rs)rs.addEventListener('click',function(){state.abd=0;state.flex=0;if(abd)abd.value=0;if(flex)flex.value=0;apply()});
- ensureThree(function(){try{state.api=buildJobeScene(box,state);apply()}catch(e){console.error(e);showJobeFallback()}});
+ if(an)an.addEventListener('click',function(){animaTeste('jobe',state,apply)});
+ if(rs)rs.addEventListener('click',function(){paraAnim(state);state.abd=0;state.flex=0;state.ir=false;state.force=false;apply()});
+ montaExame(box,state,'jobe',showJobeFallback);
 }
-function animateTest(state,apply){
- var fromA=state.abd,fromF=state.flex,t0=performance.now();
- state.abd=0;state.flex=0;
- var abd=$('#jobeAbd'),flex=$('#jobeFlex');
- if(abd)abd.value=0;if(flex)flex.value=0;apply();
- function step(t){
-  var k=Math.min(1,(t-t0)/1100),e=1-Math.pow(1-k,3);
-  state.abd=fromA*e;state.flex=fromF*e;
-  if(abd)abd.value=Math.round(state.abd);if(flex)flex.value=Math.round(state.flex);
-  apply();
-  if(k<1)requestAnimationFrame(step);
+/* ---------- animação por fases ----------
+ Cada fase leva os controles até "p" em "ms"; liga/desliga vale já no começo da fase. */
+var FASES={
+ jobe:{de:{abd:0,flex:0,ir:false,force:false},f:[{p:{abd:90,flex:30},ms:1300},{p:{ir:true},ms:800},{p:{force:true},ms:300}]},
+ neer:{de:{elev:0},f:[{p:{elev:160},ms:1900}]},
+ hawkins:{de:{shoulder:0,elbow:0,ir:false},f:[{p:{shoulder:90,elbow:90},ms:1300},{p:{},ms:300},{p:{ir:true},ms:300}]},
+ 'lag-re':{de:{er:0,drop:false,force:true},f:[{p:{er:60},ms:1300},{p:{},ms:600},{p:{drop:true},ms:300}]},
+ apreensao:{de:{abd:0,er:0,force:true},f:[{p:{abd:90},ms:1100},{p:{er:70},ms:1400}]},
+ speed:{de:{flex:0,sup:true,force:false},f:[{p:{flex:90},ms:1200},{p:{force:true},ms:300}]},
+ obrien:{de:{flex:0,add:0,ir:true,force:false},f:[{p:{flex:90,add:10},ms:1200},{p:{force:true},ms:1700},{p:{ir:false},ms:300}]},
+ 'drop-arm':{de:{abd:0,drop:false,force:true},f:[{p:{abd:90},ms:1200},{p:{},ms:600},{p:{drop:true,abd:0},ms:480,cai:true}]},
+ 'lift-off':{de:{ext:0,elbow:0,ir:false,lift:false},f:[{p:{ext:30,elbow:90},ms:1000},{p:{ir:true},ms:1300},{p:{lift:true},ms:300}]},
+ lachman:{de:{flex:25,trans:0,force:true},f:[{p:{trans:6},ms:700},{p:{trans:0},ms:500},{p:{trans:6},ms:700}]},
+ 'gaveta-anterior':{de:{flex:90,trans:0,force:true},f:[{p:{trans:8},ms:700},{p:{trans:0},ms:500},{p:{trans:8},ms:700}]},
+ mcmurray:{de:{flex:120,rot:0,force:true},f:[{p:{rot:20},ms:700},{p:{flex:30},ms:1800},{p:{flex:120,rot:0},ms:1100},{p:{rot:-20},ms:700},{p:{flex:30},ms:1800}]},
+ valgo:{de:{flex:30,angle:0,force:true},f:[{p:{angle:10},ms:800},{p:{angle:0},ms:600},{p:{angle:10},ms:800}]},
+ varo:{de:{flex:30,angle:0,force:true},f:[{p:{angle:10},ms:800},{p:{angle:0},ms:600},{p:{angle:10},ms:800}]},
+ 'apreensao-patelar':{de:{flex:10,glide:0,force:true},f:[{p:{glide:8},ms:1200}]},
+ ballottement:{de:{flex:0,press:0,force:true},f:[{p:{press:7},ms:450},{p:{press:0},ms:450},{p:{press:7},ms:450}]}
+};
+function paraAnim(state){if(state.anim)cancelAnimationFrame(state.anim);state.anim=0}
+function animaTeste(id,state,apply){
+ paraAnim(state);
+ var a=FASES[id],i=0,t0,de;Object.keys(a.de).forEach(function(k){state[k]=a.de[k]});apply();
+ function comeca(t){t0=t;de={};Object.keys(a.f[i].p).forEach(function(k){if(typeof a.f[i].p[k]==='boolean')state[k]=a.f[i].p[k];else de[k]=state[k]})}
+ function passo(t){
+  if(!t0)comeca(t);
+  var f=a.f[i],k=Math.min(1,Math.max(0,t-t0)/f.ms),e=f.cai?k*k:k*k*(3-2*k);
+  Object.keys(de).forEach(function(h){state[h]=de[h]+(f.p[h]-de[h])*e});apply();
+  if(k>=1){i++;t0=0;if(i>=a.f.length){state.anim=0;return}}
+  state.anim=requestAnimationFrame(passo);
  }
- requestAnimationFrame(step);
+ state.anim=requestAnimationFrame(passo);
 }
-function buildJobeScene(container,state){
- if(window.__jobe3d){window.__jobe3d.dispose()}
- var W=container.clientWidth||420,H=container.clientHeight||420;
- var renderer=new THREE.WebGLRenderer({antialias:true,alpha:true});
- renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2));
- renderer.setSize(W,H);
- if(THREE.sRGBEncoding!==undefined)renderer.outputEncoding=THREE.sRGBEncoding;
- container.appendChild(renderer.domElement);
- var scene=new THREE.Scene();
- var camera=new THREE.PerspectiveCamera(35,W/H,0.1,100);
- camera.position.set(3.4,2.6,4.6);
- var controls=new THREE.OrbitControls(camera,renderer.domElement);
- controls.target.set(0.4,1.2,0);controls.enableDamping=true;controls.dampingFactor=.08;controls.enablePan=false;controls.minDistance=2.4;controls.maxDistance=7;controls.minPolarAngle=.45;controls.maxPolarAngle=Math.PI/2.02;controls.update();
- scene.add(new THREE.HemisphereLight(0xffffff,0x33413d,1.0));
- var d1=new THREE.DirectionalLight(0xffffff,.8);d1.position.set(5,8,6);scene.add(d1);
- var d2=new THREE.DirectionalLight(0xffffff,.35);d2.position.set(-4,3,-3);scene.add(d2);
- var skin=new THREE.MeshStandardMaterial({color:0xD9A07A,roughness:.75});
- var shirt=new THREE.MeshStandardMaterial({color:0x2C6B67,roughness:.8});
- var pants=new THREE.MeshStandardMaterial({color:0x33413D,roughness:.9});
- var glove=new THREE.MeshStandardMaterial({color:0x3A6EA5,roughness:.7,transparent:true,opacity:.82});
- var dark=new THREE.MeshStandardMaterial({color:0x2E5A88,roughness:.7});
- function add(geo,mat,x,y,z,parent){var m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);(parent||scene).add(m);return m}
- var shadow=new THREE.Mesh(new THREE.CircleGeometry(1.4,32),new THREE.MeshBasicMaterial({color:0x000000,transparent:true,opacity:.07}));
- shadow.rotation.x=-Math.PI/2;shadow.position.y=.01;scene.add(shadow);
- add(new THREE.CylinderGeometry(.42,.36,1.05,24),shirt,0,1.18,0);
- add(new THREE.SphereGeometry(.18,20,16),shirt,.42,1.55,0);
- add(new THREE.SphereGeometry(.18,20,16),shirt,-.42,1.55,0);
- add(new THREE.CylinderGeometry(.09,.09,.2,16),skin,0,1.82,0);
- add(new THREE.SphereGeometry(.22,24,18),skin,0,2.02,0);
- add(new THREE.CylinderGeometry(.36,.36,.3,24),pants,0,.62,0);
- add(new THREE.CylinderGeometry(.13,.11,.72,16),pants,.18,.25,0);
- add(new THREE.CylinderGeometry(.13,.11,.72,16),pants,-.18,.25,0);
- var larm=new THREE.Group();larm.position.set(-.48,1.55,0);scene.add(larm);
- add(new THREE.CylinderGeometry(.1,.08,.7,16),skin,0,-.35,0,larm);
- add(new THREE.SphereGeometry(.1,16,12),skin,0,-.7,0,larm);
- add(new THREE.CylinderGeometry(.08,.07,.62,16),skin,0,-1.02,0,larm);
- add(new THREE.SphereGeometry(.1,16,12),skin,0,-1.36,0,larm);
- var armRoot=new THREE.Group();armRoot.position.set(.48,1.58,0);scene.add(armRoot);
- add(new THREE.SphereGeometry(.17,20,16),skin,0,0,0,armRoot);
- var abdGroup=new THREE.Group();armRoot.add(abdGroup);
- var flexGroup=new THREE.Group();abdGroup.add(flexGroup);
- var rollGroup=new THREE.Group();flexGroup.add(rollGroup);
- add(new THREE.CylinderGeometry(.105,.09,.72,16),skin,0,-.36,0,rollGroup);
- add(new THREE.SphereGeometry(.1,16,12),skin,0,-.72,0,rollGroup);
- add(new THREE.CylinderGeometry(.085,.07,.68,16),skin,0,-1.06,0,rollGroup);
- add(new THREE.SphereGeometry(.07,16,12),skin,0,-1.4,0,rollGroup);
- var hand=new THREE.Group();hand.position.set(0,-1.5,0);rollGroup.add(hand);
- add(new THREE.BoxGeometry(.16,.22,.08),skin,0,0,0,hand);
- add(new THREE.BoxGeometry(.05,.13,.06),skin,.09,-.02,.05,hand);
- var stab=new THREE.Group();stab.position.set(.52,1.7,-.18);scene.add(stab);
- add(new THREE.BoxGeometry(.26,.3,.12),glove,0,0,0,stab);
- for(var i=0;i<4;i++)add(new THREE.BoxGeometry(.045,.16,.05),dark,-.09+i*.06,-.1,.08,stab);
- var resist=new THREE.Group();resist.position.set(0,-1.06,.08);rollGroup.add(resist);
- add(new THREE.BoxGeometry(.3,.14,.22),glove,0,0,0,resist);
- for(var j=0;j<4;j++)add(new THREE.BoxGeometry(.05,.16,.05),dark,-.1+j*.07,0,.12,resist);
- var wrist=new THREE.Object3D();wrist.position.set(0,-1.42,0);rollGroup.add(wrist);
- var arrow=new THREE.ArrowHelper(new THREE.Vector3(0,-1,0),new THREE.Vector3(),.55,0xB42318,.16,.08);scene.add(arrow);
- function apply(s){
-  abdGroup.rotation.z=THREE.MathUtils.degToRad(s.abd);
-  flexGroup.rotation.x=-THREE.MathUtils.degToRad(s.flex);
-  rollGroup.rotation.y=s.ir?-Math.PI/2:0;
-  stab.visible=s.force;resist.visible=s.force;arrow.visible=s.force;
- }
- apply(state);
- var v=new THREE.Vector3();
- function updateForce(){if(!state.force)return;wrist.getWorldPosition(v);arrow.position.copy(v);arrow.setDirection(new THREE.Vector3(0,-1,0))}
- function resize(){var w=container.clientWidth||W,h=container.clientHeight||H;renderer.setSize(w,h);camera.aspect=w/h;camera.updateProjectionMatrix()}
- window.addEventListener('resize',resize);
- var ro=null;if(window.ResizeObserver){ro=new ResizeObserver(resize);ro.observe(container)}
- var raf;
- function tick(){raf=requestAnimationFrame(tick);controls.update();updateForce();renderer.render(scene,camera)}
- tick();
- var api={apply:apply};
- api.dispose=function(){cancelAnimationFrame(raf);window.removeEventListener('resize',resize);if(ro)ro.disconnect();controls.dispose();renderer.dispose();if(renderer.domElement.parentNode)renderer.domElement.parentNode.removeChild(renderer.domElement);window.__jobe3d=null};
- window.__jobe3d=api;
- return api;
+/* o corpo leva até 1 ou 2 segundos para ser montado na primeira vez: avisa antes de travar a tela */
+function montaExame(box,state,id,falha){
+ box.innerHTML='<p class="demo-espera">Montando o modelo 3D…</p>';
+ ensureThree(function(){setTimeout(function(){
+  if(!document.body.contains(box))return;
+  try{box.innerHTML='';state.api=buildExamScene(box,state,id)}catch(e){console.error(e);falha()}
+ },40)},falha);
 }
 function renderNeerDemo(){
  var f=findTest('neer'),steps=((f&&f.teste.passos)||[]).map(function(p){return '<li>'+esc(p)+'</li>'}).join('');
@@ -2863,9 +2816,8 @@ function showShoulderFallback(mode){
 }
 function initShoulderDemo(mode){
  var box=$('#'+mode+'3d');if(!box)return;
- var state=mode==='neer'?{elev:150,force:true,pain:true,api:null}:{shoulder:90,elbow:90,ir:true,force:true,pain:true,api:null};
+ var state=mode==='neer'?{elev:150,force:true,pain:true,api:null,anim:0}:{shoulder:90,elbow:90,ir:true,force:true,pain:true,api:null,anim:0};
  function apply(){
-  if(state.api)state.api.apply(state);
   if(mode==='neer'){
    var e=$('#neerElev'),eo=$('#neerElevOut');
    if(e)e.value=Math.round(state.elev);if(eo)eo.textContent=Math.round(state.elev)+'°';
@@ -2873,35 +2825,25 @@ function initShoulderDemo(mode){
    var s=$('#hawkShoulder'),so=$('#hawkShoulderOut'),el=$('#hawkElbow'),eo2=$('#hawkElbowOut');
    if(s)s.value=Math.round(state.shoulder);if(so)so.textContent=Math.round(state.shoulder)+'°';
    if(el)el.value=Math.round(state.elbow);if(eo2)eo2.textContent=Math.round(state.elbow)+'°';
+   var ck=$('#hawkIr');if(ck)ck.checked=state.ir;
   }
  }
  if(mode==='neer'){
-  var e=$('#neerElev');if(e)e.addEventListener('input',function(){state.elev=+e.value;apply()});
+  var e=$('#neerElev');if(e)e.addEventListener('input',function(){paraAnim(state);state.elev=+e.value;apply()});
   var f=$('#neerForce');if(f)f.addEventListener('change',function(){state.force=f.checked;apply()});
   var p=$('#neerPain');if(p)p.addEventListener('change',function(){state.pain=p.checked;apply()});
-  var an=$('#neerAnimate');if(an)an.addEventListener('click',function(){animateNeer(state,apply)});
-  var rs=$('#neerReset');if(rs)rs.addEventListener('click',function(){state.elev=0;apply()});
+  var an=$('#neerAnimate');if(an)an.addEventListener('click',function(){animaTeste('neer',state,apply)});
+  var rs=$('#neerReset');if(rs)rs.addEventListener('click',function(){paraAnim(state);state.elev=0;apply()});
  }else{
-  var s=$('#hawkShoulder');if(s)s.addEventListener('input',function(){state.shoulder=+s.value;apply()});
-  var el=$('#hawkElbow');if(el)el.addEventListener('input',function(){state.elbow=+el.value;apply()});
-  var ir=$('#hawkIr');if(ir)ir.addEventListener('change',function(){state.ir=ir.checked;apply()});
+  var s=$('#hawkShoulder');if(s)s.addEventListener('input',function(){paraAnim(state);state.shoulder=+s.value;apply()});
+  var el=$('#hawkElbow');if(el)el.addEventListener('input',function(){paraAnim(state);state.elbow=+el.value;apply()});
+  var ir=$('#hawkIr');if(ir)ir.addEventListener('change',function(){paraAnim(state);state.ir=ir.checked;apply()});
   var f2=$('#hawkForce');if(f2)f2.addEventListener('change',function(){state.force=f2.checked;apply()});
   var p2=$('#hawkPain');if(p2)p2.addEventListener('change',function(){state.pain=p2.checked;apply()});
-  var an2=$('#hawkAnimate');if(an2)an2.addEventListener('click',function(){animateHawkins(state,apply)});
-  var rs2=$('#hawkReset');if(rs2)rs2.addEventListener('click',function(){state.shoulder=0;state.elbow=0;state.ir=false;apply()});
+  var an2=$('#hawkAnimate');if(an2)an2.addEventListener('click',function(){animaTeste('hawkins',state,apply)});
+  var rs2=$('#hawkReset');if(rs2)rs2.addEventListener('click',function(){paraAnim(state);state.shoulder=0;state.elbow=0;state.ir=false;apply()});
  }
- ensureThree(function(){try{state.api=buildShoulderScene(box,state,mode);apply()}catch(e){console.error(e);showShoulderFallback(mode)}},function(){showShoulderFallback(mode)});
-}
-function animateNeer(state,apply){
- var from=state.elev,t0=performance.now();state.elev=0;apply();
- function step(t){var k=Math.min(1,(t-t0)/1100),e=1-Math.pow(1-k,3);state.elev=from*e;apply();if(k<1)requestAnimationFrame(step)}
- requestAnimationFrame(step);
-}
-function animateHawkins(state,apply){
- state.shoulder=0;state.elbow=0;state.ir=false;apply();
- var t0=performance.now();
- function setup(t){var k=Math.min(1,(t-t0)/900),e=1-Math.pow(1-k,3);state.shoulder=90*e;state.elbow=90*e;apply();if(k<1){requestAnimationFrame(setup)}else{state.ir=true;apply()}}
- requestAnimationFrame(setup);
+ montaExame(box,state,mode,function(){showShoulderFallback(mode)});
 }
 var GENERIC_DEMOS={
  'lag-re':{
@@ -2959,8 +2901,8 @@ var GENERIC_DEMOS={
   hint:'Mão atrás das costas ou na barriga; o paciente afasta a mão ou mantém a pressão. A fraqueza é o positivo.',
   controls:[
    {t:'range',f:'ext',label:'Extensão do ombro',min:0,max:45,val:30,unit:'°'},
-   {t:'range',f:'elbow',label:'Flexão do cotovelo',min:0,max:90,val:60,unit:'°'},
-   {t:'check',f:'ir',label:'Rotação interna',val:true},
+   {t:'range',f:'elbow',label:'Flexão do cotovelo',min:0,max:110,val:90,unit:'°'},
+   {t:'check',f:'ir',label:'Rotação interna (mão atrás das costas)',val:true},
    {t:'check',f:'lift',label:'Levantar a mão',val:false},
    {t:'check',f:'force',label:'Mão do examinador',val:false}
   ],
@@ -2969,7 +2911,7 @@ var GENERIC_DEMOS={
 };
 var KNEE_DEMOS={
  'lachman':{
-  hint:'Joelho a 20–30°; estabilize o fêmur e puxe a tíbia para frente. Avalie a translação e o endpoint.',
+  hint:'Joelho a 20–30°; estabilize o fêmur e puxe a tíbia para frente. Avalie a translação e o endpoint. No modelo, o deslocamento está ampliado para ficar visível.',
   controls:[
    {t:'range',f:'flex',label:'Flexão do joelho',min:0,max:40,val:25,unit:'°'},
    {t:'range',f:'trans',label:'Translação anterior',min:0,max:12,val:6,unit:' mm'},
@@ -2979,7 +2921,7 @@ var KNEE_DEMOS={
   results:[['Positivo','Translação anterior aumentada com endpoint mole.'],['Interpretação','Sugere lesão do LCA; é o teste mais sensível.']]
  },
  'gaveta-anterior':{
-  hint:'Joelho a 90° e quadril a 45°; puxe a tíbia anteriormente e compare com o lado são.',
+  hint:'Joelho a 90° e quadril a 45°; puxe a tíbia anteriormente e compare com o lado são. No modelo, o deslocamento está ampliado para ficar visível.',
   controls:[
    {t:'range',f:'flex',label:'Flexão do joelho',min:0,max:100,val:90,unit:'°'},
    {t:'range',f:'trans',label:'Translação anterior',min:0,max:12,val:8,unit:' mm'},
@@ -2989,10 +2931,10 @@ var KNEE_DEMOS={
   results:[['Positivo','Translação anterior aumentada.'],['Interpretação','Sugere lesão do LCA; menos sensível no quadro agudo.']]
  },
  'mcmurray':{
-  hint:'Joelho flexionado; estabilize o joelho, rotacione a tíbia e estenda. Procure clique ou dor na interlinha.',
+  hint:'Joelho flexionado; estabilize o joelho, rotacione a tíbia e estenda. Rotação externa testa mais o menisco medial; interna, o lateral.',
   controls:[
    {t:'range',f:'flex',label:'Flexão do joelho',min:0,max:120,val:90,unit:'°'},
-   {t:'range',f:'rot',label:'Rotação da tíbia',min:-30,max:30,val:20,unit:'°'},
+   {t:'range',f:'rot',label:'Rotação da tíbia (− interna, + externa)',min:-30,max:30,val:20,unit:'°'},
    {t:'check',f:'force',label:'Mãos do examinador',val:true},
    {t:'check',f:'pain',label:'Mostrar dor',val:true}
   ],
@@ -3064,10 +3006,11 @@ function initGenericDemo(id){
    if(c.t==='range'){var o=document.getElementById(id+'-'+c.f+'Out');if(o)o.textContent=Math.round(state[c.f])+(c.unit||'')}
   });
  }
- function apply(){if(state.api)state.api.apply(state);sync()}
+ function apply(){sync()}
  $$('#'+id+'-controls [data-field]').forEach(function(inp){
   var f=inp.getAttribute('data-field');
   function upd(){
+   paraAnim(state);
    state[f]=inp.type==='checkbox'?inp.checked:+inp.value;
    if(id==='drop-arm'&&f==='drop'&&inp.checked){state.abd=0}
    apply();
@@ -3075,211 +3018,715 @@ function initGenericDemo(id){
   inp.addEventListener('input',upd);inp.addEventListener('change',upd);
  });
  var an=$('#'+id+'-animate'),rs=$('#'+id+'-reset');
- if(an)an.addEventListener('click',function(){animateGeneric(id,state,apply)});
- if(rs)rs.addEventListener('click',function(){cfg.controls.forEach(function(c){state[c.f]=c.t==='check'?false:0});apply()});
- ensureThree(function(){try{state.api=(KNEE_DEMOS[id]?buildKneeScene:buildShoulderScene)(box,state,id);apply()}catch(e){console.error(e);showShoulderFallback(id)}},function(){showShoulderFallback(id)});
+ if(an)an.addEventListener('click',function(){animaTeste(id,state,apply)});
+ if(rs)rs.addEventListener('click',function(){paraAnim(state);cfg.controls.forEach(function(c){state[c.f]=c.t==='check'?false:0});apply()});
+ montaExame(box,state,id,function(){showShoulderFallback(id)});
 }
-function animateGeneric(id,state,apply){
- var t0=performance.now(),from={},to={},after=null;
- if(id==='lag-re'){from={abd:state.abd,er:0};to={abd:state.abd,er:60};state.drop=false;after=function(){state.drop=true}}
- else if(id==='apreensao'){from={abd:0,er:0};to={abd:90,er:60};state.force=true}
- else if(id==='speed'){from={flex:0};to={flex:90};state.sup=false;after=function(){state.sup=true}}
- else if(id==='obrien'){from={flex:0,add:0};to={flex:90,add:10};state.ir=false;after=function(){state.ir=true}}
- else if(id==='drop-arm'){state.abd=90;state.drop=false;apply();from={abd:90};to={abd:0};after=function(){state.drop=true}}
- else if(id==='lift-off'){from={ext:0,elbow:0};to={ext:30,elbow:60};state.ir=false;state.lift=false;after=function(){state.ir=true;state.lift=true}}
- else if(id==='lachman'){from={flex:25,trans:0};to={flex:25,trans:6}}
- else if(id==='gaveta-anterior'){from={flex:90,trans:0};to={flex:90,trans:8}}
- else if(id==='mcmurray'){from={flex:90,rot:0};to={flex:30,rot:20}}
- else if(id==='valgo'){from={flex:30,angle:0};to={flex:30,angle:10}}
- else if(id==='varo'){from={flex:30,angle:0};to={flex:30,angle:10}}
- else if(id==='apreensao-patelar'){from={flex:10,glide:0};to={flex:10,glide:6}}
- else if(id==='ballottement'){from={flex:5,press:0};to={flex:5,press:5}}
- else return;
- var keys=Object.keys(to),dur=id==='drop-arm'?600:1100;
- Object.keys(from).forEach(function(k){state[k]=from[k]});apply();
- var t0=performance.now();
- function step(t){
-  var k=Math.min(1,(t-t0)/dur),e=id==='drop-arm'?k:(1-Math.pow(1-k,3));
-  keys.forEach(function(h){state[h]=from[h]+(to[h]-from[h])*e});
-  apply();
-  if(k<1){requestAnimationFrame(step)}else if(after){after();apply()}
+/* ---------- modelo 3D: corpo esculpido por código ----------
+ O corpo é uma soma suave de volumes (músculos, ossos salientes, gordura), transformada em malha uma vez só.
+ Unidade: metro. Repouso: em pé, y para cima, z para frente. Só a metade esquerda do paciente (x>0) é calculada;
+ a direita é o espelho. Braço em repouso: 50° de abdução. As juntas dobram a malha por rotação parcial em volta
+ do centro anatômico, então a pele não "quebra" no ombro, no cotovelo nem no joelho. */
+var M3=(function(){
+ var RAD=Math.PI/180;
+ function v(x,y,z){return [x,y,z]}
+ function sum(a,b){return [a[0]+b[0],a[1]+b[1],a[2]+b[2]]}
+ function sub(a,b){return [a[0]-b[0],a[1]-b[1],a[2]-b[2]]}
+ function mul(a,k){return [a[0]*k,a[1]*k,a[2]*k]}
+ function dot(a,b){return a[0]*b[0]+a[1]*b[1]+a[2]*b[2]}
+ function cross(a,b){return [a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]]}
+ function len(a){return Math.sqrt(dot(a,a))}
+ function unit(a){var l=len(a)||1;return [a[0]/l,a[1]/l,a[2]/l]}
+ function clamp(x,a,b){return x<a?a:x>b?b:x}
+ function sm(a,b,x){var t=clamp((x-a)/(b-a),0,1);return t*t*(3-2*t)}
+ function mix(a,b,t){return a+(b-a)*t}
+ /* gira p em volta do eixo unitário k que passa por c */
+ function rot(p,k,ang,c){
+  if(!ang)return p;
+  var x=p[0]-(c?c[0]:0),y=p[1]-(c?c[1]:0),z=p[2]-(c?c[2]:0),co=Math.cos(ang),s=Math.sin(ang),d=(k[0]*x+k[1]*y+k[2]*z)*(1-co);
+  return [x*co+(k[1]*z-k[2]*y)*s+k[0]*d+(c?c[0]:0),y*co+(k[2]*x-k[0]*z)*s+k[1]*d+(c?c[1]:0),z*co+(k[0]*y-k[1]*x)*s+k[2]*d+(c?c[2]:0)];
  }
- requestAnimationFrame(step);
+ function minRot(a,b){var k=cross(a,b),s=len(k),c=dot(a,b);return s<1e-6?{k:[1,0,0],a:0}:{k:mul(k,1/s),a:Math.atan2(s,c)}}
+ function signed(a,b,k){return Math.atan2(dot(cross(a,b),k),dot(a,b)-dot(a,k)*dot(b,k))}
+ var X=v(1,0,0),Y=v(0,1,0),Z=v(0,0,1);
+
+ /* ---- volumes ---- */
+ function elip(c,r,k,rx,rz){
+  var R=Math.max(r[0],r[1],r[2]);
+  return {c:c,R:R,k:k||.02,f:function(p){
+   var q=[p[0]-c[0],p[1]-c[1],p[2]-c[2]];
+   if(rx)q=rot(q,X,-rx*RAD);if(rz)q=rot(q,Z,-rz*RAD);
+   var a=q[0]/r[0],b=q[1]/r[1],d=q[2]/r[2],k0=Math.sqrt(a*a+b*b+d*d);
+   a/=r[0];b/=r[1];d/=r[2];var k1=Math.sqrt(a*a+b*b+d*d);
+   return k1<1e-9?-Math.min(r[0],r[1],r[2]):k0*(k0-1)/k1;
+  }};
+ }
+ /* cápsula com raio a → meio → b (barriga de músculo). u/su: achata ou alarga no eixo u */
+ function fuso(a,b,ra,rm,rb,k,u,su){
+  var ab=sub(b,a),L2=dot(ab,ab),c=mul(sum(a,b),.5),mr=Math.max(ra,rm,rb),A=2*(ra+rb)-4*rm,B=4*rm-3*ra-rb,s1=su||1;
+  return {c:c,R:Math.sqrt(L2)/2+mr*Math.max(1,s1),k:k||.02,f:function(p){
+   var x=p[0]-a[0],y=p[1]-a[1],z=p[2]-a[2],t=clamp((x*ab[0]+y*ab[1]+z*ab[2])/L2,0,1);
+   x-=ab[0]*t;y-=ab[1]*t;z-=ab[2]*t;
+   if(u){var e=(x*u[0]+y*u[1]+z*u[2])*(1/s1-1);x+=u[0]*e;y+=u[1]*e;z+=u[2]*e}
+   return (Math.sqrt(x*x+y*y+z*z)-(ra+B*t+A*t*t))*(s1<1?s1:1);
+  }};
+ }
+ function uniao(ps){
+  return function(p){
+   var d=1;
+   for(var i=0;i<ps.length;i++){
+    var q=ps[i],c=q.c,x=p[0]-c[0],y=p[1]-c[1],z=p[2]-c[2],lim=d+q.k+q.R;
+    if(lim>0&&x*x+y*y+z*z>lim*lim)continue;
+    var e=q.f(p);
+    if(q.neg){var hn=Math.max(q.k-Math.abs(-e-d),0)/q.k;d=Math.max(d,-e)+hn*hn*q.k*.25;continue}
+    var h=Math.max(q.k-Math.abs(e-d),0)/q.k;d=Math.min(e,d)-h*h*q.k*.25;
+   }
+   return d;
+  };
+ }
+ function cava(q){q.neg=true;return q}
+
+ /* ---- pontos anatômicos (lado esquerdo) ---- */
+ var G=v(.178,1.408,-.008),H0=unit(v(Math.sin(50*RAD),-Math.cos(50*RAD),0)),LU=.295,LF=.25,EC=v(.012,1.425,.03);
+ var AY=mul(H0,-1),AX=cross(AY,Z);
+ function br(x,y,z){return [G[0]+AX[0]*x+AY[0]*y,G[1]+AX[1]*x+AY[1]*y,G[2]+z]}
+ function noBraco(p){var q=sub(p,G);return [dot(q,AX),dot(q,AY),q[2]]}
+ var Q=v(.09,.915,0),J=v(.097,.49,.002),T=v(.1,.085,-.014);
+
+ /* mão no próprio sistema: punho na origem, dedos em -y, palma +z, polegar +x (mão esquerda) */
+ var DEDOS=[
+  {m:[.029,-.090,.000],l:[.043,.026,.021],r:[.0098,.0088,.0074],e:.09},
+  {m:[.0095,-.095,-.003],l:[.048,.030,.022],r:[.0100,.0090,.0076],e:.02},
+  {m:[-.0105,-.091,-.002],l:[.044,.028,.022],r:[.0096,.0086,.0073],e:-.05},
+  {m:[-.029,-.082,.002],l:[.034,.021,.019],r:[.0086,.0076,.0066],e:-.13}
+ ];
+ function dedoSeg(i,curl,esp){
+  var d=DEDOS[i],p=d.m,a=0,out=[p],e=d.e*(esp==null?1:esp);
+  for(var j=0;j<3;j++){a+=curl[j]*RAD;p=sum(p,mul([Math.sin(e)*Math.cos(a),-Math.cos(e)*Math.cos(a),Math.sin(a)],d.l[j]));out.push(p)}
+  return out;
+ }
+ var POL={b:[.020,-.022,.008],l:[.044,.034,.028],r:[.0135,.0112,.0092]};
+ /* polegar: abre (graus para fora), op (graus para a palma), curl das duas falanges */
+ function polSeg(op){
+  var o=op||{},ab=(o.ab==null?42:o.ab)*RAD,pa=(o.pa==null?25:o.pa)*RAD,c=o.curl||[12,14];
+  var d=unit([Math.sin(ab)*Math.cos(pa),-Math.cos(ab)*Math.cos(pa),Math.sin(pa)]),p=POL.b,out=[p];
+  var dobra=unit(cross(d,unit(cross([-.75,-.25,.6],d)))); if(dot(dobra,[-.75,-.25,.6])<0)dobra=mul(dobra,-1);
+  var a=0;
+  for(var j=0;j<3;j++){if(j)a+=c[j-1]*RAD;p=sum(p,mul(sum(mul(d,Math.cos(a)),mul(dobra,Math.sin(a))),POL.l[j]));out.push(p)}
+  return out;
+ }
+ function maoVol(pose,M){
+  M=M||function(x,y,z){return [x,y,z]};
+  function P(a){return M(a[0],a[1],a[2])}
+  var ps=[],i,j,bx=[.016,.006,-.005,-.015],N=sub(M(0,0,1),M(0,0,0));
+  ps.push(fuso(M(0,.012,0),M(0,-.03,0),.0235,.021,.024,.012,N,.72));
+  for(i=0;i<4;i++)ps.push(fuso(M(bx[i],-.012,-.002),P(sum(DEDOS[i].m,[0,.004,-.001])),.0135,.0145,.0125,.014));
+  ps.push(fuso(M(.018,-.018,.008),M(.027,-.062,.008),.0155,.0205,.011,.016));
+  ps.push(fuso(M(-.018,-.014,.007),M(-.026,-.066,.006),.013,.0165,.011,.016));
+  for(i=0;i<4;i++){
+   var s=dedoSeg(i,pose.d[i],pose.esp),r=DEDOS[i].r;
+   ps.push(fuso(P(s[0]),P(s[1]),r[0]*1.06,r[0]*.95,r[1]*1.06,.006));
+   ps.push(fuso(P(s[1]),P(s[2]),r[1]*1.06,r[1]*.94,r[2]*1.05,.003));
+   ps.push(fuso(P(s[2]),P(s[3]),r[2]*1.05,r[2]*1.03,r[2]*.86,.003));
+  }
+  var t=polSeg(pose.p),q=POL.r;
+  ps.push(fuso(P(t[0]),P(t[1]),q[0],q[0]*1.06,q[1]*1.05,.014));
+  ps.push(fuso(P(t[1]),P(t[2]),q[1]*1.05,q[1]*.95,q[2]*1.1,.004));
+  ps.push(fuso(P(t[2]),P(t[3]),q[2]*1.1,q[2]*1.1,q[2]*.82,.003));
+  return ps;
+ }
+
+ /* ---- tronco, braço, perna, cabeça ---- */
+ var TRONCO=[
+  elip(v(0,1.235,-.004),v(.150,.205,.105),.05),
+  elip(v(0,1.07,.004),v(.137,.18,.09),.06),
+  elip(v(0,.94,-.002),v(.144,.115,.096),.06),
+  fuso(v(0,1.395,-.022),v(.135,1.395,-.022),.066,.062,.05,.05),
+  fuso(v(.02,1.505,-.03),v(.158,1.428,-.028),.036,.030,.024,.045),
+  elip(v(.074,1.305,.062),v(.084,.066,.030),.045,0,-12),
+  elip(v(.115,1.235,-.045),v(.052,.13,.056),.04,0,-7),
+  elip(v(.088,1.335,-.075),v(.062,.085,.034),.03,0,8),
+  fuso(v(.028,1.36,-.088),v(.030,1.02,-.066),.026,.028,.030,.035),
+  fuso(v(.040,1.19,.079),v(.036,.98,.070),.024,.026,.022,.03),
+  elip(v(.078,.885,-.052),v(.083,.088,.076),.035),
+  fuso(v(.020,1.438,.050),v(.158,1.442,.004),.0095,.008,.010,.016)
+ ];
+ var CABECA=[
+  fuso(v(0,1.42,-.018),v(0,1.555,-.004),.066,.053,.053,.035),
+  fuso(v(.018,1.442,.043),v(.058,1.575,-.004),.0085,.0115,.011,.014),
+  elip(v(0,1.655,-.012),v(.0755,.089,.095),.02),
+  elip(v(0,1.606,.030),v(.052,.064,.056),.036),
+  fuso(v(0,1.5475,.066),v(.010,1.5475,.065),.0150,.0150,.014,.03),
+  fuso(v(.014,1.5475,.055),v(.047,1.585,.002),.0125,.0125,.0135,.03),
+  elip(v(.038,1.614,.050),v(.021,.017,.021),.045),
+  fuso(v(0,1.666,.073),v(.038,1.664,.057),.010,.0105,.010,.026),
+  cava(elip(v(.031,1.6440,.092),v(.0168,.0070,.0165),.009)),
+  fuso(v(0,1.651,.083),v(0,1.615,.100),.0065,.0075,.0098,.012),
+  elip(v(.0098,1.611,.089),v(.0072,.0062,.0085),.007),
+  fuso(v(0,1.5835,.0895),v(.018,1.5815,.080),.0048,.0045,.0024,.0055),
+  fuso(v(0,1.5735,.0875),v(.016,1.5745,.080),.0056,.005,.0026,.0055),
+  elip(v(.077,1.628,-.012),v(.0085,.030,.017),.008,-10),
+  cava(elip(v(.086,1.632,-.006),v(.005,.017,.008),.005,-10))
+ ];
+ var MAO0={d:[[16,20,12],[20,24,14],[24,26,16],[27,28,18]],esp:.8,p:{ab:30,pa:28,curl:[12,14]}};
+ function maoB(x,y,z){return br(-z,-LU-LF+y,x)}
+ var BRACO=[
+  fuso(br(.004,.004,0),br(.004,-.135,.002),.049,.054,.030,.035),
+  fuso(br(0,-.02,0),br(0,-LU,0),.040,.040,.034,.03),
+  fuso(br(0,-.085,.017),br(0,-.262,.012),.021,.0315,.019,.022),
+  fuso(br(.004,-.07,-.018),br(0,-.262,-.012),.023,.032,.022,.024),
+  fuso(br(-.022,-LU+.008,-.004),br(.024,-LU+.008,-.004),.021,.023,.021,.02),
+  elip(br(0,-LU,-.026),v(.013,.018,.013),.016),
+  fuso(br(0,-LU-.01,0),br(0,-LU-LF,0),.034,.0335,.0225,.028),
+  fuso(br(.020,-LU+.022,.008),br(.009,-LU-.15,.008),.017,.026,.013,.022),
+  fuso(br(-.018,-LU-.004,.006),br(-.007,-LU-.17,.002),.019,.025,.014,.022),
+  fuso(br(0,-LU-LF+.045,.002),br(0,-LU-LF,0),.0245,.0232,.0235,.016,v(0,0,1),1.18)
+ ];
+ var MAO=maoVol(MAO0,maoB);
+ var COXA=[
+  fuso(v(.090,.905,-.002),v(.097,.50,0),.080,.069,.044,.05),
+  fuso(v(.106,.85,.026),v(.100,.57,.024),.046,.054,.026,.026),
+  fuso(v(.138,.82,.002),v(.126,.555,.014),.038,.045,.023,.022),
+  fuso(v(.060,.72,.016),v(.071,.545,.022),.024,.041,.027,.020),
+  fuso(v(.050,.83,-.012),v(.066,.60,-.012),.045,.043,.028,.035),
+  fuso(v(.108,.82,-.040),v(.122,.505,-.024),.044,.043,.021,.03),
+  fuso(v(.075,.82,-.040),v(.072,.505,-.024),.044,.041,.020,.03),
+  elip(v(.072,.502,-.002),v(.030,.038,.040),.026),
+  elip(v(.122,.502,-.002),v(.029,.037,.040),.026),
+  elip(v(.097,.514,.0475),v(.0225,.026,.0155),.011)
+ ];
+ var PERNA=[
+  fuso(v(.074,.470,0),v(.120,.470,0),.037,.041,.036,.024),
+  fuso(v(.097,.492,.048),v(.097,.425,.040),.0105,.0085,.0105,.011),
+  elip(v(.097,.420,.037),v(.014,.018,.012),.014),
+  fuso(v(.097,.46,-.002),v(T[0],.10,T[2]),.046,.037,.0275,.03),
+  fuso(v(.080,.455,-.018),v(.090,.235,-.025),.030,.045,.017,.028),
+  fuso(v(.117,.455,-.018),v(.108,.25,-.025),.027,.040,.017,.028),
+  fuso(v(.090,.43,.021),v(.094,.13,.006),.021,.019,.016,.024),
+  fuso(v(.120,.43,.010),v(.112,.16,0),.021,.024,.013,.024),
+  fuso(v(.099,.20,-.043),v(.100,.055,-.052),.0105,.0085,.0125,.018),
+  elip(v(.072,.093,-.008),v(.0125,.017,.015),.014),
+  elip(v(.128,.083,-.016),v(.0115,.017,.014),.014),
+  fuso(v(.100,.036,-.046),v(.100,.046,.012),.031,.033,.031,.026),
+  fuso(v(.099,.078,.004),v(.094,.028,.118),.031,.027,.0165,.028,v(1,0,0),1.25),
+  fuso(v(.120,.021,-.03),v(.128,.018,.100),.019,.018,.0155,.022),
+  fuso(v(.072,.026,.10),v(.112,.021,.098),.019,.017,.0155,.022),
+  fuso(v(.071,.018,.118),v(.074,.0145,.168),.0135,.0135,.0125,.010),
+  fuso(v(.090,.016,.124),v(.093,.0115,.167),.0095,.009,.009,.006),
+  fuso(v(.105,.016,.118),v(.109,.011,.158),.009,.0085,.0085,.006),
+  fuso(v(.118,.015,.110),v(.123,.0105,.146),.0085,.008,.008,.006),
+  fuso(v(.130,.014,.098),v(.136,.010,.131),.0085,.008,.008,.006)
+ ];
+ var fTronco=uniao(TRONCO),fBraco=uniao(BRACO.concat(MAO)),fCoxa=uniao(COXA.concat(PERNA));
+ /* os dedos dos pés e das mãos usam k pequeno; a ordem da lista importa */
+ var fCorpo=uniao(TRONCO.concat(CABECA,BRACO,MAO,COXA,PERNA));
+ var fCab=uniao(CABECA);
+
+ /* ---- malha (surface nets) ---- */
+ function malha(f,lo,hi,h,keep){
+  var nx=Math.ceil((hi[0]-lo[0])/h)+2,ny=Math.ceil((hi[1]-lo[1])/h)+2,nz=Math.ceil((hi[2]-lo[2])/h)+2,B=4;
+  var g=new Float32Array(nx*ny*nz),sx=1,sy=nx,sz=nx*ny,i,j,k,a,b,c,far=h*B*.87*1.7;
+  for(k=0;k<nz;k+=B)for(j=0;j<ny;j+=B)for(i=0;i<nx;i+=B){
+   var m=f([lo[0]+(i+1.5)*h,lo[1]+(j+1.5)*h,lo[2]+(k+1.5)*h]),longe=Math.abs(m)>far;
+   for(c=k;c<k+B&&c<nz;c++)for(b=j;b<j+B&&b<ny;b++)for(a=i;a<i+B&&a<nx;a++)
+    g[a+b*sy+c*sz]=longe?m:f([lo[0]+a*h,lo[1]+b*h,lo[2]+c*h]);
+  }
+  var id=new Int32Array(nx*ny*nz).fill(-1),pos=[],idx=[],C=[0,sx,sy,sx+sy,sz,sx+sz,sy+sz,sx+sy+sz];
+  var AR=[[0,1],[2,3],[4,5],[6,7],[0,2],[1,3],[4,6],[5,7],[0,4],[1,5],[2,6],[3,7]];
+  for(k=0;k<nz-1;k++)for(j=0;j<ny-1;j++)for(i=0;i<nx-1;i++){
+   var o=i+j*sy+k*sz,n=0;for(a=0;a<8;a++)if(g[o+C[a]]<0)n++;
+   if(n===0||n===8)continue;
+   var x=0,y=0,z=0,q=0;
+   for(a=0;a<12;a++){var u=AR[a][0],w=AR[a][1],gu=g[o+C[u]],gw=g[o+C[w]];if((gu<0)===(gw<0))continue;
+    var t=gu/(gu-gw);x+=(u&1)+((w&1)-(u&1))*t;y+=(u>>1&1)+((w>>1&1)-(u>>1&1))*t;z+=(u>>2)+((w>>2)-(u>>2))*t;q++}
+   var p=[lo[0]+(i+x/q)*h,lo[1]+(j+y/q)*h,lo[2]+(k+z/q)*h];
+   if(keep&&!keep(p))continue;
+   id[o]=pos.length/3;pos.push(p[0],p[1],p[2]);
+  }
+  function quad(o,e1,e2,inv){
+   var A=id[o],D=id[o-e1],E=id[o-e2],F=id[o-e1-e2];if(A<0||D<0||E<0||F<0)return;
+   if(inv)idx.push(A,D,F,A,F,E);else idx.push(A,F,D,A,E,F);
+  }
+  for(k=1;k<nz-1;k++)for(j=1;j<ny-1;j++)for(i=1;i<nx-1;i++){
+   var s=i+j*sy+k*sz,v0=g[s]<0;
+   if(v0!==(g[s+sx]<0))quad(s,sy,sz,v0);
+   if(v0!==(g[s+sy]<0))quad(s,sz,sx,v0);
+   if(v0!==(g[s+sz]<0))quad(s,sx,sy,v0);
+  }
+  return {pos:new Float32Array(pos),idx:idx,nor:normais(f,pos)};
+ }
+ function normais(f,pos){
+  var n=new Float32Array(pos.length),e=.0012;
+  for(var i=0;i<pos.length;i+=3){
+   var x=pos[i],y=pos[i+1],z=pos[i+2],a=f([x+e,y-e,z-e]),b=f([x-e,y-e,z+e]),c=f([x-e,y+e,z-e]),d=f([x+e,y+e,z+e]);
+   var g=unit([a-b-c+d,-a-b+c+d,-a+b-c+d]);n[i]=g[0];n[i+1]=g[1];n[i+2]=g[2];
+  }
+  return n;
+ }
+ function meiaMalha(f,lo,hi,h,keep){
+  lo=[-h*1.5,lo[1],lo[2]];
+  var m=malha(function(p){return p[0]<0?f([-p[0],p[1],p[2]]):f(p)},lo,hi,h,function(p){return p[0]>-h*.3&&(!keep||keep(p))});
+  for(var i=0;i<m.pos.length;i+=3)if(m.pos[i]<h*.3){m.pos[i]=0;m.nor[i]=0;var l=Math.sqrt(m.nor[i+1]*m.nor[i+1]+m.nor[i+2]*m.nor[i+2])||1;m.nor[i+1]/=l;m.nor[i+2]/=l}
+  return m;
+ }
+
+ /* ---- pesos das juntas para um ponto do repouso ---- */
+ function pesos(p){
+  var w={ws:0,wc:0,wt:0,we:0,wp:0,wh:0,wv:0,wk:0,wr:0,wa:0,wq:0,wu:0};
+  if(p[1]>1.0||p[0]>.30){
+   var a=noBraco(p),s=-a[1],dt=fTronco(p),db=fBraco(p);
+   w.ws=sm(-.045,.045,dt-db+(s-.02)*.25);if(s<-.03)w.ws*=sm(-.075,-.03,s);
+   w.wc=Math.max(w.ws,sm(.03,.15,p[0])*sm(1.22,1.38,p[1]));
+   w.wt=w.ws*mix(.12,1,sm(.02,.25,s));
+   w.we=w.ws*sm(LU-.05,LU+.05,s+a[2]*.25);
+   w.wp=w.ws*sm(LU+.02,LU+LF-.01,s);
+  }else{
+   var y=p[1];
+   w.wh=sm(.085,-.085,(y-Q[1])*.92-(p[0]-Q[0])*.38+(.0))*sm(0,.034,p[0]+.04*sm(.785,.730,y));
+   w.wv=sm(.032,-.032,y-.482);
+   w.wk=sm(.055,-.055,y-J[1]);
+   w.wu=sm(.018,-.012,y-.474)*sm(.07,.42,y);/* o pé fica parado na maca */
+   w.wr=sm(.47,.40,y);
+   w.wa=sm(.115,.060,y-(p[2]>0?p[2]*.55:0));
+   var dx=p[0]-.097,dy=y-.512,dz=p[2]-.052;w.wq=Math.exp(-(dx*dx+dy*dy*.7)/(.024*.024))*(dz>-.035?1:0);
+  }
+  return w;
+ }
+ /* ---- pose → função que leva um ponto (com pesos) do repouso para a posição ---- */
+ /* braço: el elevação total, pl plano (0 abdução, 90 flexão), re rotação externa, co cotovelo, pr pronação (0 supino, 90 neutro) */
+ function dirBraco(el,pl){el*=RAD;pl*=RAD;return [Math.sin(el)*Math.cos(pl),-Math.cos(el),Math.sin(el)*Math.sin(pl)]}
+ function frenteNeutra(h){var r=minRot([0,-1,0],h);return rot(Z,r.k,r.a)}
+ function prepBraco(b){
+  var h=dirBraco(b.el,b.pl||0),f=rot(frenteNeutra(h),h,-(b.re||0)*RAD);
+  var cl=(b.cl||0)*RAD;h=rot(h,Z,-cl);f=rot(f,Z,-cl);
+  var S=minRot(H0,h),f1=rot(Z,S.k,S.a);
+  return {S:S,tw:signed(f1,f,h),cl:cl,co:(b.co||0)*RAD,pr:-((b.pr==null?90:b.pr)-90)*RAD};
+ }
+ var EL=br(0,-LU,0);
+ function movBraco(p,w,P,vet){
+  if(w.wp)p=rot(p,AY,P.pr*w.wp,vet?null:EL);
+  if(w.we)p=rot(p,AX,-P.co*w.we,vet?null:EL);
+  if(w.wt)p=rot(p,H0,P.tw*w.wt,vet?null:G);
+  if(w.ws)p=rot(p,P.S.k,P.S.a*w.ws,vet?null:G);
+  if(w.wc)p=rot(p,Z,P.cl*w.wc,vet?null:EC);
+  return p;
+ }
+ /* perna: qf flexão, qa abdução, qr rot. ext. do quadril; jf flexão do joelho; vg valgo(+)/varo(-);
+    rt rot. ext. da tíbia; ta translação anterior (m); pf flexão plantar; gl patela lateral (m); pp patela para trás (m) */
+ function prepPerna(b){
+  var e=[X,Y,Z].map(function(u){return rot(rot(rot(u,Y,(b.qr||0)*RAD),X,-(b.qf||0)*RAD),Z,(b.qa||0)*RAD)});
+  var tr=e[0][0]+e[1][1]+e[2][2],a=Math.acos(clamp((tr-1)/2,-1,1)),k=unit([e[1][2]-e[2][1],e[2][0]-e[0][2],e[0][1]-e[1][0]]);
+  return {k:k,a:a,b:b};
+ }
+ var EIXOP=unit(sub(J,T));
+ function movPerna(p,w,P,vet){
+  var b=P.b;
+  if(w.wa)p=rot(p,X,(b.pf||0)*RAD*w.wa,vet?null:T);
+  if(w.wr)p=rot(p,EIXOP,(b.rt||0)*RAD*w.wr,vet?null:J);
+  if(w.wv&&b.vg)p=rot(p,Z,b.vg*RAD*w.wv,vet?null:J);
+  if(!vet&&w.wu&&b.ta)p=[p[0],p[1],p[2]+b.ta*w.wu];
+  if(!vet&&w.wq&&(b.gl||b.pp))p=[p[0]+(b.gl||0)*w.wq,p[1],p[2]-(b.pp||0)*w.wq-(b.gl||0)*.15*w.wq];
+  if(w.wk)p=rot(p,X,(b.jf||0)*RAD*w.wk,vet?null:J);
+  if(w.wh)p=rot(p,P.k,P.a*w.wh,vet?null:Q);
+  return p;
+ }
+ return {v:v,sum:sum,sub:sub,mul:mul,dot:dot,cross:cross,len:len,unit:unit,clamp:clamp,sm:sm,mix:mix,rot:rot,minRot:minRot,signed:signed,X:X,Y:Y,Z:Z,RAD:RAD,
+  elip:elip,fuso:fuso,uniao:uniao,malha:malha,meiaMalha:meiaMalha,pesos:pesos,br:br,maoB:maoB,LU:LU,LF:LF,G:G,Q:Q,J:J,T:T,EL:EL,AX:AX,AY:AY,
+  dirBraco:dirBraco,frenteNeutra:frenteNeutra,prepBraco:prepBraco,movBraco:movBraco,prepPerna:prepPerna,movPerna:movPerna,
+  fCorpo:fCorpo,fTronco:fTronco,fCab:fCab,noBraco:noBraco,maoVol:maoVol,dedoSeg:dedoSeg,polSeg:polSeg,DEDOS:DEDOS,POL:POL};
+})();
+/* ---------- mãos do examinador ----------
+ h.em: ponto do paciente (em repouso) onde a palma encosta; h.n: para onde a palma aponta; h.f: para onde os dedos
+ apontam; h.dir: mão direita. A palma avança até tocar a pele e cada dedo fecha até encostar. */
+function m3Mao(h){
+ var M=M3,n=M.unit(h.n),fd=M.unit(M.sub(h.f,M.mul(n,M.dot(h.f,n)))),ey=M.mul(fd,-1),ex=M.cross(ey,n),s=h.dir?-1:1;
+ function pele(p){return p[0]<0&&p[1]<.85?1:M.fCorpo([Math.abs(p[0]),p[1],p[2]])}/* a outra perna não conta */
+ function base(o){return function(x,y,z){return [o[0]+ex[0]*x*s+ey[0]*y+n[0]*z,o[1]+ex[1]*x*s+ey[1]*y+n[1]*z,o[2]+ex[2]*x*s+ey[2]*y+n[2]*z]}}
+ var ap=h.apoio||[0,-.062],o,F,t,i,j,k,C=[[0,-.03,.017],[.012,-.062,.012],[-.014,-.062,.012],[.02,-.088,.0105],[-.022,-.080,.0105]];
+ var o0=M.sub(h.em,M.sum(M.mul(ex,ap[0]*s),M.mul(ey,ap[1])));
+ if(h.livre!=null)o=M.sub(o0,M.mul(n,h.livre));
+ else for(t=.16;t>-.03;t-=.003){o=M.sub(o0,M.mul(n,t));F=base(o);var toca=false;for(i=0;i<C.length;i++)if(pele(F(C[i][0],C[i][1],C[i][2]))<.0005){toca=true;break}if(toca)break}
+ F=base(o);
+ function bate(a,b,r){for(var q=.25;q<=1.01;q+=.25){var p=M.sum(M.mul(a,1-q),M.mul(b,q));if(pele(F(p[0],p[1],p[2]))<r*.88)return true}return false}
+ var pose={d:[],esp:h.esp==null?1:h.esp,p:{ab:h.pab==null?50:h.pab,pa:0,curl:[10,10]}};
+ for(i=0;i<4;i++){
+  if(h.dedos&&h.dedos[i]){pose.d.push(h.dedos[i]);continue}
+  var c=[-12,4,3],mx=h.max||[70,85,50],ok=false;
+  for(j=0;j<3;j++){for(k=c[j];k<=mx[j];k+=3){c[j]=k;var g=M.dedoSeg(i,c,pose.esp);if(bate(g[j],g[j+1],M.DEDOS[i].r[j+1>2?2:j+1])){ok=true;break}}
+   if(!ok&&k>mx[j])c[j]=[24,30,18][j]}
+  pose.d.push(c);
+ }
+ if(h.pol)pose.p=h.pol;
+ else{
+  for(k=-15;k<=75;k+=3){pose.p.pa=k;t=M.polSeg(pose.p);if(bate(t[1],t[2],M.POL.r[1])||bate(t[2],t[3],M.POL.r[2]))break}
+  if(k>75)pose.p.pa=30;
+  for(j=0;j<2;j++)for(k=4;k<=55;k+=4){pose.p.curl[j]=k;t=M.polSeg(pose.p);if(bate(t[j+1],t[j+2],M.POL.r[2]))break}
+ }
+ var ext=(h.ext||0)*M.RAD,dv=(h.dev||0)*M.RAD,d=M.unit([Math.sin(dv),Math.cos(dv)*Math.cos(ext),-Math.sin(ext)]);
+ function A(q,r){var p=M.sum([r||0,0,0],M.mul(d,q));return F(p[0],p[1],p[2])}
+ var luva=M.maoVol(pose,F);
+ luva.push(M.fuso(F(0,.004,0),A(.05),.0225,.0245,.0285,.016,ex,1.16));
+ var ante=[M.fuso(A(.02),A(.27),.0225,.036,.039,.02,ex,1.1)];
+ function gera(ps,res,corte){
+  var lo=[9,9,9],hi=[-9,-9,-9];
+  ps.forEach(function(q){for(var a=0;a<3;a++){lo[a]=Math.min(lo[a],q.c[a]-q.R-.006);hi[a]=Math.max(hi[a],q.c[a]+q.R+.006)}});
+  return M.malha(M.uniao(ps),lo,hi,res,corte);
+ }
+ function ao(p){return M.dot(M.sub(p,o),M.sub(A(1),o))}
+ return {luva:gera(luva,.0033,function(p){return ao(p)<.062}),braco:gera(ante,.006),o:o,ao:ao};
 }
-function buildShoulderScene(container,state,mode){
- if(window.__shoulder3d){window.__shoulder3d.dispose()}
- var W=container.clientWidth||420,H=container.clientHeight||420;
+var M3CACHE={};
+function m3Geo(m,cor,trans){
+ var g=new THREE.BufferGeometry();
+ g.setAttribute('position',new THREE.BufferAttribute(m.pos.slice(),3));
+ g.setAttribute('normal',new THREE.BufferAttribute(m.nor.slice(),3));
+ if(cor){var n=m.pos.length/3,c=new Float32Array(n*(trans?4:3)),k=trans?4:3;for(var i=0;i<n;i++){var q=cor([m.pos[i*3],m.pos[i*3+1],m.pos[i*3+2]]);for(var j=0;j<k;j++)c[i*k+j]=q[j]}g.setAttribute('color',new THREE.BufferAttribute(c,k))}
+ g.setIndex(m.idx);return g;
+}
+function m3Pecas(){
+ if(M3CACHE.pecas)return M3CACHE.pecas;
+ var M=M3,f=M.fCorpo;function s(p){return -M.noBraco(p)[1]}
+ function smax(a,b){var h=Math.max(.009-Math.abs(a-b),0)/.009;return Math.max(a,b)+h*h*.00225}
+ function regata(p){
+  var x=Math.abs(p[0]),d=f(p)-.006;
+  var gola=.098-Math.sqrt(p[0]*p[0]*1.15+Math.pow((p[1]-1.482)*.82,2)+Math.pow((p[2]-.045)*.42,2));
+  var cava=Math.max(.112-x,(Math.sqrt(Math.pow((p[1]-1.385)/.105,2)+Math.pow((p[2]+.008)/.078,2))-1)*.08);
+  return smax(smax(smax(d,gola),-cava),Math.max(x-.19,.955-p[1]));
+ }
+ function short(p){
+  var y=p[1],folga=.009+.016*M.sm(.86,.64,y);
+  return Math.max(f(p)-folga,y-1.0,.655-y+Math.abs(p[0])*.05,-Math.max(Math.abs(p[0])-.0065,y-.79));/* separa as duas pernas do short */
+ }
+ function cabelo(p){
+  var y=p[1],z=p[2],x=Math.abs(p[0]),on=.0006*Math.sin(p[0]*520+z*60+y*90);
+  var frente=z-(.006+(y-1.655)*1.10-.010*M.sm(.02,.05,x)+.016*M.sm(.045,.066,x)*M.sm(1.70,1.66,y)),orelha=.030-Math.sqrt(Math.pow(y-1.628,2)+Math.pow((z+.008)*1.25,2));
+  var borda=Math.max(1.572-y,frente,x>.055?orelha:-1);
+  return M.fCab(p)+.0035-(.0165+.006*M.sm(1.66,1.74,y))*M.sm(.004,-.026,borda)+on;
+ }
+ var L=[
+  {n:'pele',m:M.meiaMalha(f,[0,.095,-.2],[.62,1.53,.17],.007,function(p){return (s(p)<.553||p[1]<.95)&&!(p[0]<.24&&p[1]>.70&&p[1]<.972)})/* sem pele escondida sob o short */},
+  {n:'pele',m:M.meiaMalha(f,[0,1.505,-.13],[.1,1.76,.13],.0042)},
+  {n:'pele',m:M.malha(f,[.55,.84,-.08],[.80,1.12,.13],.0033,function(p){return s(p)>.538})},
+  {n:'pele',m:M.malha(f,[.03,-.012,-.095],[.165,.125,.19],.0042)},
+  {n:'regata',m:M.meiaMalha(regata,[0,.94,-.15],[.21,1.52,.13],.0055)},
+  {n:'short',m:M.meiaMalha(short,[0,.64,-.16],[.21,1.01,.13],.006)},
+  {n:'cabelo',m:M.meiaMalha(cabelo,[0,1.56,-.13],[.1,1.77,.11],.0042)}
+ ];
+ L.forEach(function(q){
+  /* a malha grossa afunda 1 mm sob a emenda com a mão, a cabeça e o pé, para a borda não aparecer */
+  if(!q.jafoi&&q===L[0]){q.jafoi=1;for(var e=0;e<q.m.pos.length;e+=3){var u=[q.m.pos[e],q.m.pos[e+1],q.m.pos[e+2]],d=.0014*Math.max(M.sm(.532,.541,s(u))*(u[0]>.4?1:0),M.sm(1.498,1.508,u[1]),M.sm(.131,.122,u[1]));for(var c=0;c<3;c++)q.m.pos[e+c]-=q.m.nor[e+c]*d}}
+  var n=q.m.pos.length/3;q.w=new Array(n);q.ab=[];q.pe=[];
+  for(var i=0;i<n;i++){
+   var p=[q.m.pos[i*3],q.m.pos[i*3+1],q.m.pos[i*3+2]],w=M.pesos(p);q.w[i]=w;
+   if(w.ws||w.wc)q.ab.push(i);else if(w.wh||w.wk||w.wq>.001)q.pe.push(i);
+  }
+ });
+ return M3CACHE.pecas=L;
+}
+/* cor da pele: base com áreas mais rosadas (cotovelo, joelho, dedos, orelha, boca) */
+function m3Pele(p){
+ var M=M3,x=Math.abs(p[0]),a=M.noBraco([x,p[1],p[2]]),s=-a[1],r=0;
+ function g(cx,cy,cz,q){var d=(x-cx)*(x-cx)+(p[1]-cy)*(p[1]-cy)+(p[2]-cz)*(p[2]-cz);return Math.exp(-d/(q*q))}
+ r+=.45*g(.097,.505,.05,.035)+.5*g(.082,1.628,-.01,.022)+.4*g(0,1.611,.10,.014)+.25*g(.045,1.61,.07,.02);
+ if(x>.3){r+=.5*Math.exp(-Math.pow((s-M.LU)/.03,2))*(a[2]<0?1:.15);r+=.35*M.sm(.64,.72,s)}
+ if(p[1]<.12)r+=.35*M.sm(.09,.16,p[2])+.3*g(.1,.03,-.07,.03);
+ var boca=Math.exp(-Math.pow((p[1]-1.5785)/.0062,4)-Math.pow(x/.0225,4))*(p[2]>.066&&p[1]>1.5?1:0);
+ var sob=Math.exp(-Math.pow((p[1]-1.6655+Math.pow((x-.028)*6,2)*.25)/.0036,4)-Math.pow((x-.030)/.0155,6))*(p[2]>.05&&p[1]>1.6?1:0);
+ var v=1+.018*Math.sin(x*37+p[1]*23)*Math.sin(p[2]*41-p[1]*17);
+ r=Math.min(1,r);
+ var c=[.560*v,.285*v*(1-.30*r),.170*v*(1-.34*r)];
+ c=[M.mix(c[0],.50,boca*.8),M.mix(c[1],.175,boca*.8),M.mix(c[2],.135,boca*.8)];
+ return [M.mix(c[0],.07,sob*.85),M.mix(c[1],.04,sob*.85),M.mix(c[2],.025,sob*.85)];
+}
+
+/* ---------- posição de cada teste ----------
+ Entra o estado dos controles; sai a pose das juntas, quais mãos aparecem, a dor e as setas. */
+var M3R={el:9,pl:15,re:-8,co:14,pr:95};
+function m3Cl(el,k){return Math.max(0,el-30)*(k==null?.13:k)}
+/* rotação do úmero que deixa o polegar apontado para "alvo", com o braço em el/pl e a pronação pr */
+function m3Polegar(el,pl,pr,alvo){
+ var M=M3,h=M.dirBraco(el,pl),f=M.frenteNeutra(h),x=M.cross(M.mul(h,-1),f),t=M.sum(M.mul(x,Math.cos(pr*M.RAD)),M.mul(f,Math.sin(pr*M.RAD)));
+ return -M.signed(t,alvo,h)/M.RAD;
+}
+var M3MESA=-.121;
+/* flexão do quadril que deixa o pé apoiado na maca para uma dada flexão do joelho */
+function m3Apoio(b,alto){
+ var M=M3,pts=[[.1,.036,-.079],[.1,.004,-.05],[.1,.004,.05],[.1,.004,.115],[.1,.0,.16],[.098,.34,-.066]],w=pts.map(M.pesos),lo=-10,hi=100,i,k;
+ for(i=0;i<18;i++){
+  b.qf=(lo+hi)/2;var c=b.jf-b.qf;b.pf=b.pfixo!=null?b.pfixo:M.mix(22,M.clamp(90-c,-10,50),M.sm(14,34,c));
+  var P=M.prepPerna(b),m=9;for(k=0;k<pts.length;k++)m=Math.min(m,M.movPerna(pts[k],w[k],P)[2]);
+  if(m<M3MESA+(alto||0))lo=b.qf;else hi=b.qf;
+ }
+ return b;
+}
+var JOELHO_CAM={p:[1.18,.78,.05],t:[.10,.13,-.46]};
+var M3MODOS={
+ jobe:{cam:{p:[1.05,1.78,1.85],t:[.27,1.29,.10]},
+  maos:[{em:[.0,0,0],braco:.475,lado:'cima',dir:0},{em:[.150,1.455,-.03],n:[-.15,-1,.25],f:[-.15,-.1,1],dir:0,ext:35}],
+  pose:function(s){var pl=s.flex*M3.sm(0,35,s.abd)+15*(1-M3.sm(0,35,s.abd)),el=Math.max(9,s.abd),k=M3.sm(5,60,s.abd),
+    a=m3Polegar(90,s.flex,165,[0,-1,0]),b=m3Polegar(90,s.flex,75,[0,1,0]);
+   return {bE:{el:el,pl:pl,re:M3.mix(-8,M3.mix(b,a,s.ir),k),co:M3.mix(14,3,k),pr:M3.mix(95,M3.mix(75,165,s.ir),k),cl:m3Cl(el)},maos:[s.force,s.force],setas:[{em:M3.br(0,-.50,0),d:[0,-1,0],v:s.force*k}]}}},
+ neer:{cam:{p:[1.35,1.75,1.75],t:[.12,1.48,.10],zoom:1.12},
+  maos:[{em:[.0,0,0],braco:.40,lado:'baixo',dir:1},{em:[.105,1.435,-.075],n:[-.05,-.85,.5],f:[.35,.1,1],dir:1,ext:30}],dor:M3.br(.050,-.050,.028),
+  pose:function(s){var k=M3.sm(5,60,s.elev),el=Math.max(9,s.elev);
+   return {bE:{el:el,pl:M3.mix(15,68,k),re:M3.mix(-8,-38,k),co:M3.mix(14,4,k),pr:100,cl:m3Cl(el,.075)},maos:[s.force,s.force],dor:s.pain*M3.sm(70,110,s.elev),
+    setas:[{em:M3.br(0,-.53,0),mov:'elev',v:s.force*k}]}}},
+ hawkins:{cam:{p:[1.0,1.75,1.8],t:[.10,1.30,.16]},
+  maos:[{em:[0,0,0],braco:.505,lado:'dorso',dir:0},{em:[.150,1.455,-.03],n:[-.15,-1,.25],f:[-.15,-.1,1],dir:0,ext:35}],dor:M3.br(.050,-.050,.028),
+  pose:function(s){var k=M3.sm(5,85,s.shoulder),el=Math.max(9,s.shoulder);
+   return {bE:{el:el,pl:M3.mix(15,82,k),re:M3.mix(0,-78,k)-52*s.ir*(.35+.65*k),co:Math.max(8,s.elbow),pr:95,cl:m3Cl(el)},maos:[s.force,s.force],dor:s.pain*s.ir,
+    setas:[{giro:'umero',s:-1,v:s.force*M3.sm(45,85,s.elbow)}]}}},
+ 'lag-re':{cam:{p:[.85,2.05,1.65],t:[.20,1.24,.10]},
+  maos:[{em:[0,0,0],braco:.505,lado:'palma',dir:0,solta:1},{em:[0,0,0],braco:.285,lado:'fora',dir:0}],dor:[.195,1.40,-.055],
+  pose:function(s){var el=Math.max(12,s.abd);
+   return {bE:{el:el,pl:25,re:s.er-Math.min(20,s.er)*s.drop,co:90,pr:90,cl:m3Cl(el)},maos:[s.force*(1-s.drop),s.force],dor:s.pain,
+    setas:[{giro:'umero',s:1,v:s.force*(1-s.drop)},{giro:'umero',s:-1,v:s.drop}]}}},
+ apreensao:{cam:{p:[1.15,1.66,1.85],t:[.24,1.42,.02]},
+  maos:[{em:[0,0,0],braco:.505,lado:'palma',dir:1,inv:1},{em:[.165,1.405,-.09],n:[0,-.1,1],f:[-.35,1,.2],dir:1,ext:25}],dor:[.170,1.385,.050],
+  pose:function(s){var k=M3.sm(5,80,s.abd),el=Math.max(12,s.abd);
+   return {bE:{el:el,pl:M3.mix(15,2,k),re:s.er,co:90,pr:90,cl:m3Cl(el)},maos:[s.force,s.force],dor:s.pain*M3.sm(30,60,s.er)*M3.sm(45,80,s.abd),
+    setas:[{giro:'umero',s:1,v:s.force}]}}},
+ speed:{cam:{p:[1.30,1.72,1.55],t:[.14,1.28,.20]},
+  maos:[{em:[0,0,0],braco:.475,lado:'cima',dir:0}],dor:[.168,1.375,.055],
+  pose:function(s){var k=M3.sm(5,60,s.flex),el=Math.max(9,s.flex);
+   return {bE:{el:el,pl:M3.mix(15,84,k),re:M3.mix(-8,0,k),co:M3.mix(14,4,k),pr:M3.mix(165,6,s.sup),cl:m3Cl(el)},maos:[s.force],dor:s.pain*k,setas:[{em:M3.br(0,-.50,0),d:[0,-1,0],v:s.force*k}]}}},
+ obrien:{cam:{p:[1.30,1.72,1.55],t:[.12,1.28,.20]},
+  maos:[{em:[0,0,0],braco:.475,lado:'cima',dir:0}],dor:[.160,1.415,.050],
+  pose:function(s){var k=M3.sm(5,60,s.flex),el=Math.max(9,s.flex),pl=90+s.add,a=m3Polegar(90,pl,168,[0,-1,0]);
+   return {bE:{el:el,pl:M3.mix(15,pl,k),re:M3.mix(-8,M3.mix(0,a,s.ir),k),co:M3.mix(14,3,k),pr:M3.mix(95,M3.mix(8,168,s.ir),k),cl:m3Cl(el)},maos:[s.force],dor:s.pain*s.ir*k,setas:[{em:M3.br(0,-.50,0),d:[0,-1,0],v:s.force*k}]}}},
+ 'drop-arm':{cam:{p:[1.05,1.72,1.95],t:[.26,1.24,.06]},
+  maos:[{em:[0,0,0],braco:.475,lado:'baixo',dir:0,solta:1}],
+  pose:function(s){var k=M3.sm(5,60,s.abd),el=Math.max(9,s.abd);
+   return {bE:{el:el,pl:M3.mix(15,8,k),re:M3.mix(-8,0,k),co:M3.mix(14,5,k),pr:92,cl:m3Cl(el)},maos:[s.force*(1-s.drop)],setas:[{em:M3.br(0,-.50,0),d:[0,-1,0],v:s.drop}]}}},
+ 'lift-off':{cam:{p:[1.0,1.62,-1.75],t:[.08,1.18,-.05]},
+  maos:[{em:[0,0,0],braco:.30,lado:'fora',dir:0}],
+  pose:function(s){var i=s.ir,dob=Math.abs(1-2*M3.clamp(i,0,1)),g=M3.sm(.3,.7,i),e=s.ext/30;
+   return {bE:{el:M3.mix(9,Math.max(14,s.ext+4),1),pl:M3.mix(15,-62,Math.min(1,e)),re:M3.mix(0,-82,g)-30*s.lift*g,co:s.elbow*(.15+.85*dob),pr:M3.mix(95,100,g),cl:0},maos:[s.force],
+    setas:[{giro:'umero',s:-1,v:s.lift}]}}},
+
+ lachman:{deitado:1,cam:JOELHO_CAM,
+  maos:[{em:[.100,.605,.06],n:[-.1,0,-1],f:[-1,-.05,-.1],dir:1,ext:18},{em:[.112,.405,-.045],n:[-.35,0,1],f:[-1,.12,0],dir:0,ext:12,pab:62}],dor:[.097,.468,.045],
+  pose:function(s){var p=m3Apoio({qa:5,qr:6,jf:s.flex,ta:s.trans*.0022});return {pE:p,maos:[s.force,s.force],dor:s.pain,setas:[{em:[.097,.40,.05],loc:[0,0,1],v:s.force*M3.sm(0,2,s.trans)}]}}},
+ 'gaveta-anterior':{deitado:1,cam:{p:[1.05,.80,.42],t:[.10,.20,-.46]},
+  maos:[{em:[.143,.405,-.012],n:[-1,0,.15],f:[-.1,.30,-1],dir:0,ext:-5,dev:-25,pab:70},{em:[.052,.405,-.012],n:[1,0,.15],f:[.1,.30,-1],dir:1,ext:-5,dev:-25,pab:70}],dor:[.097,.468,.045],
+  pose:function(s){var p=m3Apoio({qa:4,qr:0,jf:s.flex,ta:0});p.ta=s.trans*.0022;return {pE:p,maos:[s.force,s.force],dor:s.pain,setas:[{em:[.097,.40,.05],loc:[0,0,1],v:s.force*M3.sm(0,2,s.trans)}]}}},
+ mcmurray:{deitado:1,cam:{p:[1.25,.80,.30],t:[.10,.30,-.55]},
+  maos:[{em:[.100,.515,.06],n:[-.05,0,-1],f:[-1,-.1,-.2],dir:1,ext:22},{em:[.100,.062,-.07],n:[-.25,.1,1],f:[-1,-.1,0],dir:0,ext:15}],dor:[.062,.472,.030],dorL:[.133,.472,.030],
+  pose:function(s){var j=s.flex,q=M3.mix(18,102,M3.sm(0,115,j)),r=s.rot;return {pE:{qa:6,qr:0,jf:j,qf:q,pf:-4,rt:r},maos:[s.force,s.force],dor:s.pain*M3.sm(4,14,Math.abs(r)),dorLado:r<0?1:0,
+    setas:[{giro:'tibia',s:r<0?-1:1,v:s.force*M3.sm(4,14,Math.abs(r))}]}}},
+ valgo:{deitado:1,cam:{p:[.62,1.0,.52],t:[.12,.12,-.42]},
+  maos:[{em:[.150,.51,.0],n:[-1,0,0],f:[-.1,.25,1],dir:1,ext:30},{em:[.075,.135,-.008],n:[1,0,0],f:[.1,-.1,1],dir:0,ext:10}],dor:[.055,.482,.012],
+  pose:function(s){var p=m3Apoio({qa:12,qr:4,jf:s.flex,pfixo:14},.05);p.vg=s.angle;return {pE:p,maos:[s.force,s.force],dor:s.pain,setas:[{em:[.16,.47,.03],off:[.10,0,0],loc:[-1,0,0],v:s.force},{em:[.10,.11,.0],off:[.05,0,.03],loc:[1,0,0],v:s.force}]}}},
+ varo:{deitado:1,cam:{p:[.62,1.0,.52],t:[.12,.12,-.42]},
+  maos:[{em:[.048,.51,.0],n:[1,0,0],f:[.1,.25,1],dir:0,ext:30},{em:[.128,.135,-.008],n:[-1,0,0],f:[-.1,-.1,1],dir:1,ext:10}],dor:[.140,.478,.004],
+  pose:function(s){var p=m3Apoio({qa:12,qr:4,jf:s.flex,pfixo:14},.05);p.vg=-s.angle;return {pE:p,maos:[s.force,s.force],dor:s.pain,setas:[{em:[.03,.47,.03],off:[-.10,0,0],loc:[1,0,0],v:s.force},{em:[.10,.11,.0],off:[-.05,0,.03],loc:[-1,0,0],v:s.force}]}}},
+ 'apreensao-patelar':{deitado:1,cam:{p:[.70,.74,.16],t:[.10,.02,-.50]},
+  maos:[{em:[.052,.488,.0],n:[1,0,-.15],f:[-.05,1,-.25],dir:0,ext:15,pab:48,mov:'patela'}],dor:[.074,.515,.052],
+  pose:function(s){var p=m3Apoio({qa:5,qr:0,jf:s.flex});p.gl=s.glide*.0016;return {pE:p,maos:[s.force],dor:s.pain*M3.sm(2,6,s.glide),setas:[{em:[.12,.512,.075],off:[.02,0,0],loc:[1,0,0],v:s.force*M3.sm(0,2,s.glide)}]}}},
+ ballottement:{deitado:1,cam:{p:[.74,.74,.16],t:[.10,.02,-.50]},
+  maos:[{em:[.098,.622,.07],n:[0,0,-1],f:[-1,-.15,0],dir:1,ext:22},{em:[.098,.512,.06],n:[0,0,-1],f:[-.25,1,0],dir:0,ext:0,ponta:1,mov:'patela'}],dor:[.097,.545,.050],
+  pose:function(s){var p=m3Apoio({qa:5,qr:0,jf:s.flex});p.pp=s.press*.0011;return {pE:p,maos:[s.force,s.force],dor:s.pain,setas:[{em:[.097,.512,.06],off:[0,0,.12],loc:[0,0,-1],v:s.force*M3.sm(0,2,s.press)}]}}}
+};
+/* pega no braço, definida pelo lado do membro. "cima"/"baixo" usam a posição final do teste para achar o lado certo */
+function m3Pega(modo,h){
+ var M=M3,cfg=M3MODOS[modo],q={};for(var k in h)q[k]=h[k];
+ if(!h.braco)return q;
+ var st=m3Padrao(modo),P=M.prepBraco(cfg.pose(st).bE),c=M.br(0,-h.braco,0),w=M.pesos(c),n,f,ax=M.mul(M.AY,1);
+ function volta(d){/* direção do mundo → direção no repouso */
+  var e=[M.X,M.Y,M.Z].map(function(u){return M.movBraco(u,w,P,true)});return [M.dot(e[0],d),M.dot(e[1],d),M.dot(e[2],d)]}
+ var mao=[-1,0,0],pol=[0,0,1];/* no repouso, palma para -x e polegar para +z (sistema do braço) */
+ function loc(d){return M.sum(M.mul(M.AX,d[0]),M.sum(M.mul(M.AY,d[1]),[0,0,d[2]]))}
+ if(h.lado==='cima'){n=volta([0,-1,0])}
+ else if(h.lado==='baixo'){n=volta(modo==='neer'?[0,-.25,-1].map(function(x){return -x}):[0,1,0])}
+ else if(h.lado==='dorso')n=loc([-1,0,0]);
+ else if(h.lado==='palma')n=loc([1,0,0]);
+ else n=loc([-1,0,0]);
+ n=M.unit(M.sub(n,M.mul(ax,M.dot(n,ax))));
+ q.n=n;q.f=h.fd||M.cross(ax,n);if(h.inv)q.f=M.mul(q.f,-1);
+ q.em=M.sub(c,M.mul(n,.03));q.ext=h.ext==null?15:h.ext;q.pab=h.pab||60;q.eixo=c;
+ return q;
+}
+function m3Padrao(modo){
+ var f={jobe:{abd:90,flex:30,ir:1,force:1},neer:{elev:150,force:1,pain:1},hawkins:{shoulder:90,elbow:90,ir:1,force:1,pain:1}}[modo],s={};
+ if(f)return f;
+ (GENERIC_DEMOS[modo]||KNEE_DEMOS[modo]).controls.forEach(function(c){s[c.f]=c.t==='check'?(c.val?1:0):c.val});return s;
+}
+
+function buildExamScene(container,state,modo){
+ /* move o paciente e as mãos conforme os controles; veja M3MODOS para a pose de cada teste */
+ if(window.__exame3d)window.__exame3d.dispose();
+ var M=M3,cfg=M3MODOS[modo],W=container.clientWidth||420,H=container.clientHeight||420,lixo=[];
  var renderer=new THREE.WebGLRenderer({antialias:true,alpha:true});
  renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2));renderer.setSize(W,H);
- if(THREE.sRGBEncoding!==undefined)renderer.outputEncoding=THREE.sRGBEncoding;
+ renderer.outputEncoding=THREE.sRGBEncoding;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=.98;
+ renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
  container.appendChild(renderer.domElement);
- var scene=new THREE.Scene();
- var camera=new THREE.PerspectiveCamera(35,W/H,.1,100);camera.position.set(3.4,2.6,4.6);
- var controls=new THREE.OrbitControls(camera,renderer.domElement);
- controls.target.set(.35,mode==='hawkins'?1.45:1.25,.15);controls.enableDamping=true;controls.dampingFactor=.08;controls.enablePan=false;controls.minDistance=2.4;controls.maxDistance=7;controls.minPolarAngle=.45;controls.maxPolarAngle=Math.PI/2.02;controls.update();
- scene.add(new THREE.HemisphereLight(0xffffff,0x33413d,1.0));
- var d1=new THREE.DirectionalLight(0xffffff,.8);d1.position.set(5,8,6);scene.add(d1);
- var d2=new THREE.DirectionalLight(0xffffff,.35);d2.position.set(-4,3,-3);scene.add(d2);
- var skin=new THREE.MeshStandardMaterial({color:0xD9A07A,roughness:.75});
- var shirt=new THREE.MeshStandardMaterial({color:0x2C6B67,roughness:.8});
- var pants=new THREE.MeshStandardMaterial({color:0x33413D,roughness:.9});
- var glove=new THREE.MeshStandardMaterial({color:0x3A6EA5,roughness:.7,transparent:true,opacity:.82});
- var dark=new THREE.MeshStandardMaterial({color:0x2E5A88,roughness:.7});
- var red=new THREE.MeshStandardMaterial({color:0xB42318,roughness:.6});
- function add(geo,mat,x,y,z,parent){var m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);(parent||scene).add(m);return m}
- var shadow=new THREE.Mesh(new THREE.CircleGeometry(1.4,32),new THREE.MeshBasicMaterial({color:0x000000,transparent:true,opacity:.07}));shadow.rotation.x=-Math.PI/2;shadow.position.y=.01;scene.add(shadow);
- add(new THREE.CylinderGeometry(.42,.36,1.05,24),shirt,0,1.18,0);
- add(new THREE.SphereGeometry(.18,20,16),shirt,.42,1.55,0);add(new THREE.SphereGeometry(.18,20,16),shirt,-.42,1.55,0);
- add(new THREE.CylinderGeometry(.09,.09,.2,16),skin,0,1.82,0);add(new THREE.SphereGeometry(.22,24,18),skin,0,2.02,0);
- add(new THREE.CylinderGeometry(.36,.36,.3,24),pants,0,.62,0);add(new THREE.CylinderGeometry(.13,.11,.72,16),pants,.18,.25,0);add(new THREE.CylinderGeometry(.13,.11,.72,16),pants,-.18,.25,0);
- var larm=new THREE.Group();larm.position.set(-.48,1.55,0);scene.add(larm);
- add(new THREE.CylinderGeometry(.1,.08,.7,16),skin,0,-.35,0,larm);add(new THREE.SphereGeometry(.1,16,12),skin,0,-.7,0,larm);add(new THREE.CylinderGeometry(.08,.07,.62,16),skin,0,-1.02,0,larm);add(new THREE.SphereGeometry(.1,16,12),skin,0,-1.36,0,larm);
- var armRoot=new THREE.Group();armRoot.position.set(.48,1.58,0);scene.add(armRoot);
- add(new THREE.SphereGeometry(.17,20,16),skin,0,0,0,armRoot);
- var abdGroup=new THREE.Group();armRoot.add(abdGroup);
- var flexGroup=new THREE.Group();abdGroup.add(flexGroup);
- var rollGroup=new THREE.Group();flexGroup.add(rollGroup);
- add(new THREE.CylinderGeometry(.105,.09,.72,16),skin,0,-.36,0,rollGroup);add(new THREE.SphereGeometry(.1,16,12),skin,0,-.72,0,rollGroup);
- var elbowGroup=new THREE.Group();elbowGroup.position.set(0,-.72,0);rollGroup.add(elbowGroup);
- var forearmRoll=new THREE.Group();elbowGroup.add(forearmRoll);
- add(new THREE.CylinderGeometry(.085,.07,.68,16),skin,0,-.34,0,forearmRoll);add(new THREE.SphereGeometry(.07,16,12),skin,0,-.68,0,forearmRoll);
- var hand=new THREE.Group();hand.position.set(0,-.78,0);forearmRoll.add(hand);
- add(new THREE.BoxGeometry(.16,.22,.08),skin,0,0,0,hand);add(new THREE.BoxGeometry(.05,.13,.06),skin,.09,-.02,.05,hand);
- var stab=new THREE.Group();stab.position.set(.52,1.7,-.18);scene.add(stab);
- add(new THREE.BoxGeometry(.26,.3,.12),glove,0,0,0,stab);for(var i=0;i<4;i++)add(new THREE.BoxGeometry(.045,.16,.05),dark,-.09+i*.06,-.1,.08,stab);
- var resist=new THREE.Group();resist.position.set(0,-.55,.08);forearmRoll.add(resist);
- add(new THREE.BoxGeometry(.3,.14,.22),glove,0,0,0,resist);for(var j=0;j<4;j++)add(new THREE.BoxGeometry(.05,.16,.05),dark,-.1+j*.07,0,.12,resist);
- var pain=new THREE.Group();pain.position.set(.6,1.73,.04);scene.add(pain);
- add(new THREE.SphereGeometry(.06,16,12),red,0,0,0,pain);
- var ring=new THREE.Mesh(new THREE.TorusGeometry(.12,.015,8,24),new THREE.MeshBasicMaterial({color:0xB42318,transparent:true,opacity:.7}));ring.rotation.x=Math.PI/2;pain.add(ring);
- var arrow=new THREE.ArrowHelper(new THREE.Vector3(0,1,0),new THREE.Vector3(),.55,0xB42318,.16,.08);scene.add(arrow);
- var wrist=new THREE.Object3D();wrist.position.set(0,-.7,0);forearmRoll.add(wrist);
- var D=THREE.MathUtils.degToRad;
- function apply(s){
-  if(mode==='neer'){
-   abdGroup.rotation.z=0;flexGroup.rotation.x=-D(s.elev);elbowGroup.rotation.x=0;rollGroup.rotation.y=0;forearmRoll.rotation.y=0;
-   pain.visible=!!s.pain&&s.elev>90;stab.visible=!!s.force;resist.visible=!!s.force;arrow.visible=!!s.force;
-  }else if(mode==='hawkins'){
-   abdGroup.rotation.z=0;flexGroup.rotation.x=-D(s.shoulder);elbowGroup.rotation.x=-D(s.elbow);rollGroup.rotation.y=0;forearmRoll.rotation.y=s.ir?-Math.PI/2:0;
-   pain.visible=!!s.pain&&!!s.ir;stab.visible=!!s.force;resist.visible=!!s.force;arrow.visible=false;
-  }else if(mode==='lag-re'){
-   abdGroup.rotation.z=D(s.abd);flexGroup.rotation.x=0;elbowGroup.rotation.x=-D(90);rollGroup.rotation.y=D(s.er)-(s.drop?D(15):0);forearmRoll.rotation.y=0;
-   pain.visible=!!s.pain;stab.visible=!!s.force;resist.visible=!!s.force;arrow.visible=false;
-  }else if(mode==='apreensao'){
-   abdGroup.rotation.z=D(s.abd);flexGroup.rotation.x=0;elbowGroup.rotation.x=D(90);rollGroup.rotation.y=-D(s.er);forearmRoll.rotation.y=0;
-   pain.visible=!!s.pain;stab.visible=!!s.force;resist.visible=!!s.force;arrow.visible=false;
-  }else if(mode==='speed'){
-   abdGroup.rotation.z=0;flexGroup.rotation.x=-D(s.flex);elbowGroup.rotation.x=0;rollGroup.rotation.y=0;forearmRoll.rotation.y=s.sup?D(90):0;
-   pain.visible=!!s.pain;stab.visible=!!s.force;resist.visible=!!s.force;arrow.visible=!!s.force;
-  }else if(mode==='obrien'){
-   abdGroup.rotation.z=-D(s.add);flexGroup.rotation.x=-D(s.flex);elbowGroup.rotation.x=0;rollGroup.rotation.y=s.ir?-D(90):0;forearmRoll.rotation.y=0;
-   pain.visible=!!s.pain;stab.visible=!!s.force;resist.visible=!!s.force;arrow.visible=!!s.force;
-  }else if(mode==='drop-arm'){
-   abdGroup.rotation.z=D(s.abd);flexGroup.rotation.x=0;elbowGroup.rotation.x=0;rollGroup.rotation.y=0;forearmRoll.rotation.y=0;
-   pain.visible=false;stab.visible=!!s.force;resist.visible=!!s.force;arrow.visible=false;
-  }else if(mode==='lift-off'){
-   abdGroup.rotation.z=0;flexGroup.rotation.x=D(s.ext+(s.lift?8:0));elbowGroup.rotation.x=-D(s.elbow-(s.lift?8:0));rollGroup.rotation.y=s.ir?-D(90):0;forearmRoll.rotation.y=0;
-   pain.visible=false;stab.visible=!!s.force;resist.visible=!!s.force;arrow.visible=false;
-  }
+ var scene=new THREE.Scene(),camera=new THREE.PerspectiveCamera(30,W/H,.05,30),controls=new THREE.OrbitControls(camera,renderer.domElement),C=cfg.cam;
+ controls.enableDamping=true;controls.dampingFactor=.08;controls.enablePan=false;controls.minPolarAngle=.2;controls.maxPolarAngle=Math.PI*.56;
+ function enquadra(){/* tela estreita: afasta a câmera para caber a mesma largura */
+  var a=camera.aspect,k=(C.zoom||1)*Math.max(1,1.28/a);
+  camera.position.set(C.t[0]+(C.p[0]-C.t[0])*k,C.t[1]+(C.p[1]-C.t[1])*k,C.t[2]+(C.p[2]-C.t[2])*k);
+  controls.target.set(C.t[0],C.t[1],C.t[2]);var d=camera.position.distanceTo(controls.target);controls.minDistance=d*.45;controls.maxDistance=d*1.8;controls.update();
  }
- apply(state);
- var v=new THREE.Vector3(),dir=new THREE.Vector3();
- function resize(){var w=container.clientWidth||W,h=container.clientHeight||H;renderer.setSize(w,h);camera.aspect=w/h;camera.updateProjectionMatrix()}
- window.addEventListener('resize',resize);
- var ro=null;if(window.ResizeObserver){ro=new ResizeObserver(resize);ro.observe(container)}
- var raf;
- function tick(){raf=requestAnimationFrame(tick);controls.update();if(mode==='neer'&&state.force){wrist.getWorldPosition(v);arrow.position.copy(v);var rad=D(state.elev);dir.set(0,Math.sin(rad),Math.cos(rad)).normalize();arrow.setDirection(dir)}else if((mode==='speed'||mode==='obrien')&&state.force){wrist.getWorldPosition(v);arrow.position.copy(v);arrow.setDirection(new THREE.Vector3(0,-1,0))}if(pain.visible){var sc=1+.08*Math.sin(performance.now()/300);pain.scale.set(sc,sc,sc)}renderer.render(scene,camera)}
- tick();
- var api={apply:apply};
- api.dispose=function(){cancelAnimationFrame(raf);window.removeEventListener('resize',resize);if(ro)ro.disconnect();controls.dispose();renderer.dispose();if(renderer.domElement.parentNode)renderer.domElement.parentNode.removeChild(renderer.domElement);window.__shoulder3d=null};
- window.__shoulder3d=api;
- return api;
-}
-function buildKneeScene(container,state,mode){
- if(window.__knee3d){window.__knee3d.dispose()}
- var W=container.clientWidth||420,H=container.clientHeight||420;
- var renderer=new THREE.WebGLRenderer({antialias:true,alpha:true});
- renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2));renderer.setSize(W,H);
- if(THREE.sRGBEncoding!==undefined)renderer.outputEncoding=THREE.sRGBEncoding;
- container.appendChild(renderer.domElement);
- var scene=new THREE.Scene();
- var camera=new THREE.PerspectiveCamera(35,W/H,.1,100);camera.position.set(2.8,2.4,3.7);
- var controls=new THREE.OrbitControls(camera,renderer.domElement);
- controls.target.set(0,1.15,.15);controls.enableDamping=true;controls.dampingFactor=.08;controls.enablePan=false;controls.minDistance=2.0;controls.maxDistance=6;controls.minPolarAngle=.45;controls.maxPolarAngle=Math.PI/2.02;controls.update();
- scene.add(new THREE.HemisphereLight(0xffffff,0x33413d,1.0));
- var d1=new THREE.DirectionalLight(0xffffff,.8);d1.position.set(5,8,6);scene.add(d1);
- var d2=new THREE.DirectionalLight(0xffffff,.35);d2.position.set(-4,3,-3);scene.add(d2);
- var skin=new THREE.MeshStandardMaterial({color:0xD9A07A,roughness:.75});
- var pants=new THREE.MeshStandardMaterial({color:0x2C6B67,roughness:.8});
- var shoe=new THREE.MeshStandardMaterial({color:0x33413D,roughness:.9});
- var glove=new THREE.MeshStandardMaterial({color:0x3A6EA5,roughness:.7,transparent:true,opacity:.85});
- var dark=new THREE.MeshStandardMaterial({color:0x2E5A88,roughness:.7});
- var red=new THREE.MeshStandardMaterial({color:0xB42318,roughness:.6});
- function add(geo,mat,x,y,z,parent){var m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);(parent||scene).add(m);return m}
- var shadow=new THREE.Mesh(new THREE.CircleGeometry(1.3,32),new THREE.MeshBasicMaterial({color:0x000000,transparent:true,opacity:.07}));shadow.rotation.x=-Math.PI/2;shadow.position.y=.01;scene.add(shadow);
- var legRoot=new THREE.Group();legRoot.position.set(0,2.0,0);scene.add(legRoot);
- add(new THREE.SphereGeometry(.2,20,16),pants,0,0,0,legRoot);
- add(new THREE.CylinderGeometry(.17,.15,.9,20),skin,0,-.45,0,legRoot);
- add(new THREE.CylinderGeometry(.185,.18,.28,20),pants,0,-.14,0,legRoot);
- var kneeGroup=new THREE.Group();kneeGroup.position.set(0,-.9,0);legRoot.add(kneeGroup);
- add(new THREE.SphereGeometry(.17,20,16),skin,0,0,0,kneeGroup);
- var patella=new THREE.Mesh(new THREE.SphereGeometry(.11,16,12),skin);patella.scale.set(1,.8,.45);patella.position.set(0,.02,.17);kneeGroup.add(patella);
- var shankGroup=new THREE.Group();kneeGroup.add(shankGroup);
- add(new THREE.CylinderGeometry(.13,.1,.8,20),skin,0,-.4,0,shankGroup);
- add(new THREE.SphereGeometry(.09,16,12),skin,0,-.8,0,shankGroup);
- add(new THREE.BoxGeometry(.18,.1,.32),shoe,0,-.87,.12,shankGroup);
- function hand(parent,x,y,z){var g=new THREE.Group();g.position.set(x,y,z);parent.add(g);add(new THREE.BoxGeometry(.2,.14,.16),glove,0,0,0,g);for(var i=0;i<4;i++)add(new THREE.BoxGeometry(.04,.12,.04),dark,-.07+i*.05,-.09,.05,g);return g}
- var handThigh=hand(legRoot,.22,-.62,.08);
- var handShank=hand(shankGroup,.17,-.12,.1);
- var handPatella=hand(kneeGroup,.18,.02,.22);
- var pain=new THREE.Group();pain.position.set(-.15,0,.12);kneeGroup.add(pain);
- add(new THREE.SphereGeometry(.055,16,12),red,0,0,0,pain);
- var ring=new THREE.Mesh(new THREE.TorusGeometry(.1,.014,8,24),new THREE.MeshBasicMaterial({color:0xB42318,transparent:true,opacity:.7}));ring.rotation.x=Math.PI/2;pain.add(ring);
- var arrow=new THREE.ArrowHelper(new THREE.Vector3(0,0,1),new THREE.Vector3(),.5,0xB42318,.14,.07);scene.add(arrow);
- var shankPoint=new THREE.Object3D();shankPoint.position.set(0,-.1,0);shankGroup.add(shankPoint);
- var patellaPoint=new THREE.Object3D();patellaPoint.position.set(0,0,.16);kneeGroup.add(patellaPoint);
- var D=THREE.MathUtils.degToRad;
- function apply(s){
-  kneeGroup.rotation.x=0;shankGroup.position.set(0,0,0);shankGroup.rotation.set(0,0,0);patella.position.set(0,.02,.17);pain.position.set(-.15,0,.12);
-  handThigh.visible=!!s.force;handShank.visible=!!s.force;handPatella.visible=false;pain.visible=!!s.pain;arrow.visible=false;
-  if(mode==='lachman'){
-   kneeGroup.rotation.x=D(s.flex);shankGroup.position.z=s.trans/100;arrow.visible=!!s.force;
-  }else if(mode==='gaveta-anterior'){
-   kneeGroup.rotation.x=D(s.flex);shankGroup.position.z=s.trans/100;arrow.visible=!!s.force;
-  }else if(mode==='mcmurray'){
-   kneeGroup.rotation.x=D(s.flex);shankGroup.rotation.y=D(s.rot);
-  }else if(mode==='valgo'){
-   kneeGroup.rotation.x=D(s.flex);shankGroup.rotation.z=D(s.angle);arrow.visible=!!s.force;
-  }else if(mode==='varo'){
-   kneeGroup.rotation.x=D(s.flex);shankGroup.rotation.z=-D(s.angle);arrow.visible=!!s.force;
-  }else if(mode==='apreensao-patelar'){
-   kneeGroup.rotation.x=D(s.flex);patella.position.x=s.glide/100;handPatella.visible=!!s.force;handThigh.visible=false;handShank.visible=false;arrow.visible=!!s.force;pain.position.set(.08,.02,.24);
-  }else if(mode==='ballottement'){
-   kneeGroup.rotation.x=D(s.flex);patella.position.z=.17-s.press/100;handPatella.visible=!!s.force;handThigh.visible=false;handShank.visible=false;arrow.visible=!!s.force;pain.position.set(0,.02,.24);
-  }
+ enquadra();
+ function guarda(x){lixo.push(x);return x}
+ scene.add(new THREE.HemisphereLight(0xfff8f0,0x8b7f78,.50));
+ var sol=new THREE.DirectionalLight(0xfff1e0,1.55);
+ sol.position.set(C.t[0]+(cfg.deitado?1.0:.9),C.t[1]+1.9,C.t[2]+(modo==='lift-off'?-1.5:cfg.deitado?.9:1.5));sol.target.position.set(C.t[0],C.t[1],C.t[2]);
+ sol.castShadow=true;sol.shadow.mapSize.set(1024,1024);sol.shadow.bias=-.0006;sol.shadow.normalBias=.006;sol.shadow.radius=4;
+ var sc=sol.shadow.camera;sc.left=sc.bottom=-1.1;sc.right=sc.top=1.1;sc.near=.2;sc.far=5;scene.add(sol);scene.add(sol.target);
+ var l2=new THREE.DirectionalLight(0xcfe3ff,.55);l2.position.set(-2,1.2,1.2);scene.add(l2);
+ var l3=new THREE.DirectionalLight(0xffffff,.6);l3.position.set(-.8,1.8,-2.2);scene.add(l3);
+
+ var dorU={value:0},dorP={value:new THREE.Vector3(9,9,9)};
+ function material(o,comDor){
+  var m=guarda(new THREE.MeshStandardMaterial(o));
+  if(comDor)m.onBeforeCompile=function(s){
+   s.uniforms.dorU=dorU;s.uniforms.dorP=dorP;
+   s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nattribute vec3 rep;varying vec3 vRep;').replace('#include <begin_vertex>','#include <begin_vertex>\nvRep=rep;');
+   s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nuniform float dorU;uniform vec3 dorP;varying vec3 vRep;')
+    .replace('#include <color_fragment>','#include <color_fragment>\nfloat dd=distance(vRep,dorP);float dk=dorU*(exp(-dd*dd/.0013)*1.15+.8*exp(-pow((dd-.056)/.0042,2.)));diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.62,.02,.012),clamp(dk,0.,.95));')
+    .replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\nfloat bo=pow(1.-clamp(dot(normalize(vViewPosition),normal),0.,1.),3.);totalEmissiveRadiance+=vec3(.20,.055,.03)*bo*.55+vec3(.35,.01,.005)*dk;');
+  };
+  return m;
  }
- apply(state);
- var v=new THREE.Vector3();
- function resize(){var w=container.clientWidth||W,h=container.clientHeight||H;renderer.setSize(w,h);camera.aspect=w/h;camera.updateProjectionMatrix()}
+ var MAT={
+  pele:material({vertexColors:true,roughness:.62,side:THREE.DoubleSide},true),
+  regata:material({color:new THREE.Color(0x3b8580).convertSRGBToLinear(),roughness:.92,side:THREE.DoubleSide},true),
+  short:material({color:new THREE.Color(0x46554f).convertSRGBToLinear(),roughness:.95,side:THREE.DoubleSide}),
+  cabelo:material({color:new THREE.Color(0x3a2a20).convertSRGBToLinear(),roughness:.85}),
+  luva:null
+ };
+ MAT.regata.customProgramCacheKey=MAT.pele.customProgramCacheKey=function(){return 'pele3d'};
+ var grupo=new THREE.Group();scene.add(grupo);
+ var partes=[];
+ m3Pecas().forEach(function(q){
+  [1,-1].forEach(function(lado){
+   var g=guarda(m3Geo(q.m,q.n==='pele'?m3Pele:null));
+   if(lado<0){var ix=q.m.idx.slice();for(var i=0;i<ix.length;i+=3){var t=ix[i];ix[i]=ix[i+1];ix[i+1]=t}g.setIndex(ix)}
+   var rep=q.m.pos.slice();if(lado<0)for(var j=0;j<rep.length;j+=3)rep[j]*=-1;
+   g.setAttribute('rep',new THREE.BufferAttribute(rep,3));
+   if(lado<0){var a=g.attributes.position.array,b=g.attributes.normal.array;for(j=0;j<a.length;j+=3){a[j]*=-1;b[j]*=-1}}
+   var m=new THREE.Mesh(g,MAT[q.n]);m.castShadow=m.receiveShadow=true;m.frustumCulled=false;grupo.add(m);
+   partes.push({q:q,g:g,s:lado});
+  });
+ });
+ /* olhos */
+ (function(){
+  var br=guarda(new THREE.MeshStandardMaterial({color:0xe9e4dc,roughness:.35})),ir=guarda(new THREE.MeshStandardMaterial({color:new THREE.Color(0x3b2415).convertSRGBToLinear(),roughness:.25})),e=guarda(new THREE.SphereGeometry(.0118,24,16)),i=guarda(new THREE.SphereGeometry(.0062,20,12));
+  [1,-1].forEach(function(s){var a=new THREE.Mesh(e,br);a.position.set(.031*s,1.6435,.0692);grupo.add(a);var b=new THREE.Mesh(i,ir);b.scale.set(1.08,1.08,.45);b.position.set(.0312*s,1.6428,.0783);grupo.add(b)});
+ })();
+ function deforma(P,tipo,lado){
+  partes.forEach(function(k){
+   if(k.s!==lado)return;
+   var L=tipo==='braco'?k.q.ab:k.q.pe;if(!L.length)return;
+   var f=tipo==='braco'?M.movBraco:M.movPerna,p0=k.q.m.pos,n0=k.q.m.nor,p=k.g.attributes.position.array,n=k.g.attributes.normal.array;
+   for(var a=0;a<L.length;a++){
+    var i=L[a]*3,w=k.q.w[L[a]],u=f([p0[i],p0[i+1],p0[i+2]],w,P,false),v=f([n0[i],n0[i+1],n0[i+2]],w,P,true);
+    p[i]=u[0]*lado;p[i+1]=u[1];p[i+2]=u[2];n[i]=v[0]*lado;n[i+1]=v[1];n[i+2]=v[2];
+   }
+   k.g.attributes.position.needsUpdate=k.g.attributes.normal.needsUpdate=true;
+  });
+ }
+ /* lado são, parado */
+ deforma(M.prepBraco(M3R),'braco',-1);
+ if(cfg.deitado){deforma(M.prepBraco(M3R),'braco',1);deforma(M.prepPerna(m3Apoio({qa:7,qr:8,jf:4})),'perna',-1);grupo.rotation.x=-Math.PI/2}
+
+ /* chão ou maca */
+ function malhaCena(g,m,x,y,z){var o=new THREE.Mesh(guarda(g),m);o.position.set(x,y,z);o.receiveShadow=true;scene.add(o);return o}
+ if(cfg.deitado){
+  var couro=material({color:new THREE.Color(0x7f9e9a).convertSRGBToLinear(),roughness:.8}),papel=material({color:0xe8ebe8,roughness:.95}),metal=material({color:0x9aa5a3,roughness:.5,metalness:.4});
+  var forma=new THREE.Shape(),lx=.36,lz=1.0,r=.05;
+  forma.moveTo(-lx+r,-lz);forma.lineTo(lx-r,-lz);forma.quadraticCurveTo(lx,-lz,lx,-lz+r);forma.lineTo(lx,lz-r);forma.quadraticCurveTo(lx,lz,lx-r,lz);forma.lineTo(-lx+r,lz);forma.quadraticCurveTo(-lx,lz,-lx,lz-r);forma.lineTo(-lx,-lz+r);forma.quadraticCurveTo(-lx,-lz,-lx+r,-lz);
+  var col=malhaCena(new THREE.ExtrudeGeometry(forma,{depth:.06,bevelEnabled:true,bevelSize:.012,bevelThickness:.012,bevelSegments:4,curveSegments:8}),couro,0,M3MESA-.076,-.84);col.rotation.x=-Math.PI/2;
+  malhaCena(new THREE.BoxGeometry(.52,.003,2.0),papel,0,M3MESA-.002,-.84);
+  malhaCena(new THREE.BoxGeometry(.6,.05,1.8),metal,0,M3MESA-.11,-.84);
+ }else{
+  var som=guarda(new THREE.ShadowMaterial({opacity:.16})),ch=malhaCena(new THREE.PlaneGeometry(6,6),som,0,-.005,0);ch.rotation.x=-Math.PI/2;
+ }
+
+ /* mãos */
+ var corA=new THREE.Color(0xb98563).convertSRGBToLinear(),corL=new THREE.Color(0x3f7fbf).convertSRGBToLinear();
+ var maos=(M3CACHE['m-'+modo]||(M3CACHE['m-'+modo]=cfg.maos.map(function(h){
+  var q=m3Pega(modo,h);
+  if(h.ponta){q.dedos=[[8,10,6],[55,75,45],[62,80,45],[62,80,45]];q.apoio=[.029,-.172];q.livre=.030;q.pol={ab:30,pa:45,curl:[30,30]}}
+  return {q:q,m:m3Mao(q)};
+ }))).map(function(k,i){
+  var g=new THREE.Group();g.matrixAutoUpdate=false;grupo.add(g);
+  var ml=guarda(new THREE.MeshStandardMaterial({color:corL,roughness:.42,transparent:true})),mb=guarda(new THREE.MeshStandardMaterial({vertexColors:true,roughness:.65,transparent:true}));
+  var a=new THREE.Mesh(guarda(m3Geo(k.m.luva)),ml),b=new THREE.Mesh(guarda(m3Geo(k.m.braco,function(p){return [corA.r,corA.g,corA.b,1-M.sm(.10,.25,k.m.ao(p))]},true)),mb);
+  b.renderOrder=1;a.castShadow=true;g.add(b,a);[a,b].forEach(function(o){o.receiveShadow=true;o.frustumCulled=false});
+  return {q:k.q,cfg:cfg.maos[i],g:g,ml:ml,mb:mb,a:a};
+ });
+
+ /* setas */
+ var vermelho=guarda(new THREE.MeshStandardMaterial({color:new THREE.Color(0xc9281b).convertSRGBToLinear(),emissive:0x5a0d06,roughness:.5}));
+ function reta(){var g=new THREE.Group(),h=new THREE.Mesh(guarda(new THREE.CylinderGeometry(.0065,.0065,.10,14)),vermelho),c=new THREE.Mesh(guarda(new THREE.ConeGeometry(.018,.042,20)),vermelho);h.position.y=.05;c.position.y=.12;g.add(h,c);scene.add(g);return g}
+ function curva(raio,ang){var g=new THREE.Group(),t=new THREE.Mesh(guarda(new THREE.TorusGeometry(raio,.0062,10,40,ang)),vermelho),c=new THREE.Mesh(guarda(new THREE.ConeGeometry(.0175,.042,20)),vermelho);
+  c.position.set(Math.cos(ang)*raio,Math.sin(ang)*raio,0);c.rotation.z=ang+.12*(.1/raio);g.add(t,c);scene.add(g);return g}
+ var setas=cfg.pose(m3Padrao(modo)).setas.map(function(s){return s.giro==='umero'?curva(.40,.62):s.giro==='tibia'?curva(.15,1.5):reta()});
+
+ var padrao=cfg.pose(m3Padrao(modo)).bE,cur={},suj=true,ult=performance.now(),calmo=window.matchMedia&&matchMedia('(prefers-reduced-motion:reduce)').matches;
+ function alvo(k){var x=state[k];return x===true?1:x===false?0:x}
+ function chaves(){return Object.keys(state).filter(function(k){return k!=='api'&&k!=='anim'})}
+ chaves().forEach(function(k){cur[k]=alvo(k)});
+ function V(a){return new THREE.Vector3(a[0],a[1],a[2])}
+ var pulso=0,dorAlvo=0,mat4=new THREE.Matrix4();
+ function posiciona(){
+  var o=cfg.pose(cur),B=o.bE&&M.prepBraco(o.bE),Pp=o.pE&&M.prepPerna(o.pE),P=B||Pp,Pg=P,Pmao=P,mov=B?M.movBraco:M.movPerna;
+  /* a mão que empurra de cima ou apoia por baixo não gira junto quando o paciente roda o braço */
+  if(B){var bm={};Object.keys(o.bE).forEach(function(k){bm[k]=o.bE[k]});bm.re=padrao.re;bm.pr=padrao.pr;Pmao=M.prepBraco(bm)}
+  deforma(P,B?'braco':'perna',1);
+  maos.forEach(function(k,i){
+   var vis=o.maos[i],e=k.q.eixo||k.q.em,w=M.pesos(e),P=k.cfg.lado==='cima'||k.cfg.lado==='baixo'?Pmao:Pg;
+   if(k.cfg.braco){w.ws=w.wc=w.wt=1;if(k.cfg.braco>.36)w.we=1}
+   else if(!B){w.wq=k.cfg.mov==='patela'?1:0}
+   k.g.visible=vis>.02;k.ml.opacity=vis;k.mb.opacity=vis;k.a.castShadow=vis>.6;
+   var ux=mov(M.X,w,P,true),uy=mov(M.Y,w,P,true),uz=mov(M.Z,w,P,true),t=mov(e,w,P,false),n=k.q.n,af=(1-vis)*.10;
+   var d=[t[0]-(ux[0]*e[0]+uy[0]*e[1]+uz[0]*e[2]),t[1]-(ux[1]*e[0]+uy[1]*e[1]+uz[1]*e[2]),t[2]-(ux[2]*e[0]+uy[2]*e[1]+uz[2]*e[2])];
+   for(var a=0;a<3;a++)d[a]-=(ux[a]*n[0]+uy[a]*n[1]+uz[a]*n[2])*af;
+   k.g.matrix.set(ux[0],uy[0],uz[0],d[0],ux[1],uy[1],uz[1],d[1],ux[2],uy[2],uz[2],d[2],0,0,0,1);k.g.matrixWorldNeedsUpdate=true;
+  });
+  grupo.updateMatrixWorld();
+  function mundo(p,dir){var u=V(p);return dir?u.transformDirection(grupo.matrixWorld):u.applyMatrix4(grupo.matrixWorld)}
+  o.setas.forEach(function(s,i){
+   var g=setas[i];g.visible=s.v>.05;if(!g.visible)return;
+   if(s.giro){
+    var c,ex,ei;
+    if(s.giro==='umero'){var we=M.pesos(M.br(0,-M.LU-.12,0));we.we=1;we.wt=we.ws=we.wc=1;we.wp=0;c=mov(M.EL,{ws:1,wc:1,wt:1,we:0,wp:0},P,false);ei=mov(M.AY,{ws:1,wc:1,wt:1,we:0,wp:0},P,true);ex=mov(M.mul(M.AY,-1),we,P,true)}
+    else{var wt={wa:0,wr:1,wv:1,wk:1,wh:1,wu:0,wq:0};c=mov([.099,.12,-.01],wt,P,false);ei=mov(M.unit(M.sub(M.J,M.T)),wt,P,true);ex=mov(M.Z,wt,P,true)}
+    /* o arco gira em volta do osso: ei aponta para cima do osso; s=+1 é rotação externa */
+    ei=M.mul(ei,s.s);ex=M.unit(M.sub(ex,M.mul(ei,M.dot(ex,ei))));ex=M.rot(ex,ei,s.giro==='tibia'?-.1:-.12);
+    var a=mundo(ex,1),z=mundo(ei,1),b=new THREE.Vector3().crossVectors(z,a);
+    mat4.makeBasis(a,b,z);g.quaternion.setFromRotationMatrix(mat4);g.position.copy(mundo(c));
+   }else{
+    var w=M.pesos(s.em);if(B){w.ws=w.wc=w.wt=w.we=1}else w.wq=0;
+    var p=mov(s.off?M.sum(s.em,s.off):s.em,w,P,false),d;
+    if(s.loc)d=mundo(mov(s.loc,w,P,true),1);
+    else if(s.mov==='elev'){var h=mov(M.mul(M.AY,-1),{ws:1,wc:1,wt:1,we:1,wp:0},P,true),l=M.cross(h,M.Y);d=V(M.unit(M.cross(l,h)))}
+    else d=V(s.d);
+    g.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),d);g.position.copy(mundo(p)).addScaledVector(d,s.off?0:.045);
+   }
+   g.scale.setScalar(Math.min(1,s.v));
+  });
+  dorAlvo=o.dor||0;var dp=o.dorLado?cfg.dorL:cfg.dor;if(dp)dorP.value.set(dp[0],dp[1],dp[2]);
+ }
+ function resize(){var w=container.clientWidth||W,h=container.clientHeight||H;if(w===W&&h===H)return;W=w;H=h;renderer.setSize(w,h);camera.aspect=w/h;camera.updateProjectionMatrix();enquadra()}
  window.addEventListener('resize',resize);
  var ro=null;if(window.ResizeObserver){ro=new ResizeObserver(resize);ro.observe(container)}
  var raf;
  function tick(){
-  raf=requestAnimationFrame(tick);controls.update();
-  if(arrow.visible){
-   if(mode==='lachman'||mode==='gaveta-anterior'){shankPoint.getWorldPosition(v);arrow.position.copy(v);arrow.setDirection(new THREE.Vector3(0,0,1))}
-   else if(mode==='valgo'){shankPoint.getWorldPosition(v);arrow.position.copy(v);arrow.setDirection(new THREE.Vector3(1,0,0))}
-   else if(mode==='varo'){shankPoint.getWorldPosition(v);arrow.position.copy(v);arrow.setDirection(new THREE.Vector3(-1,0,0))}
-   else if(mode==='apreensao-patelar'){patellaPoint.getWorldPosition(v);arrow.position.copy(v);arrow.setDirection(new THREE.Vector3(1,0,0))}
-   else if(mode==='ballottement'){patellaPoint.getWorldPosition(v);arrow.position.copy(v);arrow.setDirection(new THREE.Vector3(0,0,-1))}
-  }
-  if(pain.visible){var sc=1+.08*Math.sin(performance.now()/300);pain.scale.set(sc,sc,sc)}
-  renderer.render(scene,camera);
+  raf=requestAnimationFrame(tick);
+  var t=performance.now(),dt=Math.min(.05,(t-ult)/1000);ult=t;
+  chaves().forEach(function(k){var a=alvo(k),d=a-cur[k];if(!d)return;var r=calmo?1:1-Math.exp(-dt*(typeof state[k]==='boolean'?6:16));cur[k]=Math.abs(d)<.002?a:cur[k]+d*r;suj=true});
+  if(suj){posiciona();suj=false}
+  dorU.value=dorAlvo*(calmo?.9:.82+.18*Math.sin(t/260));
+  controls.update();renderer.render(scene,camera);
  }
  tick();
- var api={apply:apply};
- api.dispose=function(){cancelAnimationFrame(raf);window.removeEventListener('resize',resize);if(ro)ro.disconnect();controls.dispose();renderer.dispose();if(renderer.domElement.parentNode)renderer.domElement.parentNode.removeChild(renderer.domElement);window.__knee3d=null};
- window.__knee3d=api;
+ var api={vista:function(p,t){camera.position.set(p[0],p[1],p[2]);controls.target.set(t[0],t[1],t[2]);controls.minDistance=.1;controls.update()},estado:function(){return cur}};
+ api.dispose=function(){cancelAnimationFrame(raf);window.removeEventListener('resize',resize);if(ro)ro.disconnect();controls.dispose();lixo.forEach(function(x){x.dispose()});renderer.dispose();if(renderer.forceContextLoss)renderer.forceContextLoss();if(renderer.domElement.parentNode)renderer.domElement.parentNode.removeChild(renderer.domElement);window.__exame3d=null};
+ window.__exame3d=api;
  return api;
 }
 function pageEvidencia(){
@@ -3426,9 +3873,7 @@ function render(){
  var isHome=!location.hash||location.hash==='#/'||location.hash==='#/';
  if(isHome)setMode('consulta',true);
  var html=route();
- if(window.__jobe3d){window.__jobe3d.dispose();window.__jobe3d=null}
- if(window.__shoulder3d){window.__shoulder3d.dispose();window.__shoulder3d=null}
- if(window.__knee3d){window.__knee3d.dispose();window.__knee3d=null}
+ if(window.__exame3d)window.__exame3d.dispose();
  $('#main').innerHTML=html;
  setMode(getMode(),false);
  setActiveNav();

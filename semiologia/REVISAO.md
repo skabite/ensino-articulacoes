@@ -101,6 +101,8 @@ Para cada região, confira:
 - [ ] Tabela consolidada de Sn/Sp e fontes
 - [ ] Demonstrações 3D do ombro (Jobe, Neer, Hawkins, lag, apreensão, Speed, O'Brien, drop arm, lift-off)
 - [ ] Demonstrações 3D do joelho (Lachman, gaveta anterior, McMurray, valgo, varo, apreensão patelar, ballottement)
+- [ ] Modelos 3D refeitos em 22/12/2026: conferir a posição do paciente, a pega do examinador e o sentido de cada movimento nos 16 testes
+- [ ] McMurray: texto novo no 3D (rotação externa testa mais o menisco medial; interna, o lateral) e o ponto de dor que muda de lado
 - [ ] Demais demonstrações de testes
 
 ## Páginas transversais
