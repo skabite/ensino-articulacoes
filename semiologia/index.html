@@ -1164,7 +1164,7 @@ a[href^="http"]::after{content:" (" attr(href) ")";font-size:8pt;word-break:brea
         },
         {
           "titulo": "Incapacidade de estender ativamente o joelho",
-          "detalhe": "Queda do quadríceps ou ruptura do tendão patelar; o paciente não faz o straight-leg raise.",
+          "detalhe": "Ruptura do tendão quadricipital ou do tendão patelar; o paciente não consegue elevar a perna estendida.",
           "acao": "Encaminhe à ortopedia com urgência; imobilize."
         },
         {
@@ -1237,7 +1237,7 @@ a[href^="http"]::after{content:" (" attr(href) ")";font-size:8pt;word-break:brea
             "Estabilize o fêmur com uma mão e segure a tíbia proximal com a outra.",
             "Puxe a tíbia anteriormente e avalie a translação e o endpoint.",
             "Translação aumentada com endpoint mole é positivo.",
-            "Compare com o lado são; é o teste mais sensível para LCA."
+            "Compare com o lado são; é um dos testes mais úteis para LCA."
           ],
           "positivo": "Translação anterior aumentada com endpoint mole.",
           "interpretacao": "Sugere lesão do ligamento cruzado anterior.",
@@ -1313,7 +1313,7 @@ a[href^="http"]::after{content:" (" attr(href) ")";font-size:8pt;word-break:brea
             "Palpe a interlinha medial e lateral.",
             "Compare com o lado são.",
             "Dor à palpação é positivo.",
-            "É sensível, mas pouco específico."
+            "Combine com McMurray e história; sozinho não confirma a lesão."
           ],
           "positivo": "Dor à palpação da interlinha.",
           "interpretacao": "Sugere lesão meniscal, mas pode vir de outras estruturas.",
@@ -1321,14 +1321,14 @@ a[href^="http"]::after{content:" (" attr(href) ")";font-size:8pt;word-break:brea
           "sp": "83%",
           "ic": "IC 95%: 73–90 / 61–94",
           "fonte": "ref-smith-2015",
-          "limitacao": "Pouco específico; combine com McMurray e história."
+          "limitacao": "A estimativa de especificidade é imprecisa (IC largo); combine com McMurray e história."
         },
         {
           "id": "thessaly",
           "nome": "Thessaly",
           "como": "Paciente em pé, joelho a 20°; rotacione o corpo sobre o joelho e repita a 5°.",
           "passos": [
-            "Paciente em pé, apoiado no lado são.",
+            "Paciente em pé, apoiado só na perna testada; ofereça as mãos para o equilíbrio.",
             "Flexione o joelho a 20° e rotacione o corpo sobre o joelho.",
             "Repita a 5° de flexão.",
             "Dor ou clique na interlinha é positivo.",
@@ -1766,6 +1766,7 @@ a[href^="http"]::after{content:" (" attr(href) ")";font-size:8pt;word-break:brea
         "regras": [
           {"quando": {"febre": "sim"}, "resultado": "infeccao"},
           {"quando": {"trauma": "sim", "apoio": "nao"}, "resultado": "fratura-luxacao"},
+          {"quando": {"trauma": "nao", "apoio": "nao"}, "resultado": "sem-apoio"},
           {"quando": {"bloqueio": "sim"}, "resultado": "bloqueio"},
           {"quando": {"trauma": "sim", "inchaço": "imediato"}, "resultado": "lca"},
           {"quando": {"trauma": "sim", "inchaço": "tardio"}, "resultado": "menisco"},
@@ -1798,6 +1799,15 @@ a[href^="http"]::after{content:" (" attr(href) ")";font-size:8pt;word-break:brea
             "exame": ["Deformidade, edema, pulso, sensibilidade e força distal.", "Radiografia; regra de Ottawa quando aplicável."],
             "conduta": ["Imobilize e controle a dor conforme protocolo local.", "Não tente reduzir na APS.", "Encaminhe à urgência."],
             "encaminhar": ["Urgência."],
+            "ancora": "bandeiras"
+          },
+          "sem-apoio": {
+            "titulo": "Incapacidade de apoiar o peso, sem trauma",
+            "urgencia": "prioritario",
+            "resumo": "Não conseguir apoiar o peso não é dor de rotina, mesmo sem trauma. Examine também o quadril.",
+            "naoPerder": ["Fratura por fragilidade ou por estresse.", "Doença do quadril com dor referida no joelho.", "Infecção, mesmo sem febre.", "Tumor."],
+            "exame": ["Exame do joelho e do quadril, incluindo a rotação do quadril.", "Extensão ativa do joelho, derrame e estado neurovascular.", "Radiografia do joelho; inclua o quadril se o exame dele for alterado ou houver dúvida."],
+            "conduta": ["Avaliação prioritária; não espere consulta de rotina.", "Encaminhe à urgência se suspeitar de fratura, infecção ou déficit neurovascular.", "Evite carga até esclarecer a causa.", "Controle da dor conforme protocolo local."],
             "ancora": "bandeiras"
           },
           "bloqueio": {
@@ -2055,7 +2065,7 @@ a[href^="http"]::after{content:" (" attr(href) ")";font-size:8pt;word-break:brea
       "titulo": "Decision rules for the use of radiography in acute ankle injuries: refinement and prospective validation",
       "veiculo": "JAMA",
       "ano": "1993",
-      "url": "https://pubmed.ncbi.nlm.nih.gov/8449175/",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/8433468/",
       "tipo": "regra de decisão"
     },
     {
@@ -2918,7 +2928,7 @@ var KNEE_DEMOS={
    {t:'check',f:'force',label:'Mãos do examinador',val:true},
    {t:'check',f:'pain',label:'Mostrar dor',val:true}
   ],
-  results:[['Positivo','Translação anterior aumentada com endpoint mole.'],['Interpretação','Sugere lesão do LCA; é o teste mais sensível.']]
+  results:[['Positivo','Translação anterior aumentada com endpoint mole.'],['Interpretação','Sugere lesão do LCA; é um dos testes mais úteis.']]
  },
  'gaveta-anterior':{
   hint:'Joelho a 90° e quadril a 45°; puxe a tíbia anteriormente e compare com o lado são. No modelo, o deslocamento está ampliado para ficar visível.',
