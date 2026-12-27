@@ -32,3 +32,13 @@ Crie uma pasta (ex.: `ombro-semiologia/`) com um `index.html` e acrescente o lin
 ## Para quem mexe no código
 
 As regras clínicas, a arquitetura e o que conferir antes de concluir estão no `CLAUDE.md`.
+
+## Licença
+
+Pode usar e adaptar, citando a fonte:
+
+- **Semiologia (`semiologia/`):** textos sob [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/deed.pt-br), a mesma do material do Ministério da Saúde/TelessaúdeRS (2022) de que foi adaptada. Uso não comercial, e a adaptação sai com a mesma licença.
+- **Demais textos e figuras:** [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/deed.pt-br).
+- **Código:** MIT (ver `LICENSE`).
+
+Material citado de terceiros segue a licença de cada fonte.
