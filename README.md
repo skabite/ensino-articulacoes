@@ -2,6 +2,9 @@
 
 Páginas interativas para ensino de anatomia, semiologia e técnica cirúrgica das articulações, além de uma ferramenta de consulta rápida para a atenção primária.
 
+**Abrir:** https://skabite.github.io/ensino-articulacoes/ (computador ou celular, sem instalar nada).
+**Estado:** ativo. A semiologia está em revisão clínica (veja abaixo).
+
 ## Conteúdo
 
 - `index.html`: página inicial com a lista de materiais
@@ -20,8 +23,12 @@ A ferramenta está em **v0.1 — em revisão clínica**. Ombro e joelho já est�
 2. Em "Build and deployment", escolha "Deploy from a branch"
 3. Branch `main`, pasta `/ (root)`, salvar
 
-O site fica em `https://<seu-usuario>.github.io/ensino-articulacoes/`.
+O site fica em https://skabite.github.io/ensino-articulacoes/. Toda mudança na `main` vai para o ar sozinha em alguns minutos.
 
 ## Adicionar uma articulação
 
 Crie uma pasta (ex.: `ombro-semiologia/`) com um `index.html` e acrescente o link na lista do `index.html` da raiz.
+
+## Para quem mexe no código
+
+As regras clínicas, a arquitetura e o que conferir antes de concluir estão no `CLAUDE.md`.
