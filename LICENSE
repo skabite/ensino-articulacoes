@@ -20,9 +20,8 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
---- Nota sobre os dados ---
-Os dados deste repositório são informações públicas de execução orçamentária,
-extraídas do Portal da Transparência de Santa Maria/RS e do painel público de
-pagamentos da Atenção Primária do Ministério da Saúde. Dados factuais não são
-protegidos por direito autoral; a licença acima aplica-se aos scripts e à
-organização/apresentação do material.
+--- Nota sobre os dados
+
+---
+
+Esta licença vale para o código. A dos textos está no README.md, seção "Licença".
